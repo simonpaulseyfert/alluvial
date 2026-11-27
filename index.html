@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alluvial diagram</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; color: #313335; background: #ffffff; }
+    #controls { margin-bottom: 12px; font-size: 14px; }
+    #status { margin-left: 16px; color: #757679; }
+    #chart {
+      display: flex; flex-direction: column; max-height: calc(100vh - 72px);
+      overflow: hidden;
+    }
+    .chart-col-header-wrap {
+      flex-shrink: 0; overflow-x: auto; overflow-y: hidden;
+      background: #ffffff; border-bottom: 1px solid #dbdbdd;
+      scrollbar-width: none;
+    }
+    .chart-col-header-wrap::-webkit-scrollbar { display: none; }
+    .chart-scroll-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+    .chart-scroll-inner { box-sizing: border-box; }
+    .chart-col-header {
+      display: flex; flex-direction: row; flex-wrap: nowrap; box-sizing: border-box;
+      padding: 6px 0 8px;
+    }
+    .chart-col-header-cell {
+      flex-shrink: 0; font-size: 14px; font-weight: 600; text-align: center; color: #313335;
+    }
+    #alluvial-detail { position: fixed; bottom: 16px; left: 16px; width: 630px; max-height: calc(100vh - 32px); overflow: auto; z-index: 5; pointer-events: none; }
+    .alluvial-detail-empty { color: #757679; }
+    svg.alluvial .link { fill: none; stroke: #bbbaba; stroke-width: 2; opacity: 0.45; transition: opacity 0.15s, stroke 0.15s; }
+    svg.alluvial .link.hl[data-verify="full"],
+    svg.alluvial .link.link-verify-on[data-verify="full"] { stroke: #0e8a7a; stroke-width: 2.5; opacity: 0.7; }
+    svg.alluvial .link.hl[data-verify="partial"],
+    svg.alluvial .link.link-verify-on[data-verify="partial"] { stroke-dasharray: 7 5; }
+    svg.alluvial.active .link.hl[data-verify="full"],
+    svg.alluvial.active .link.link-verify-on[data-verify="full"] { opacity: 0.9; stroke: #0e8a7a; }
+    svg.alluvial.active .link.hl[data-verify="partial"],
+    svg.alluvial.active .link.link-verify-on[data-verify="partial"] { opacity: 0.9; stroke-dasharray: 7 5; }
+    svg.alluvial .node { cursor: pointer; transition: opacity  0.15s; }
+    svg.alluvial .node-label { font-size: 12px; pointer-events: none; }
+    svg.alluvial .col-label { font-size: 14px; font-weight: 600; fill: #313335; }
+    svg.alluvial.active .link,
+    svg.alluvial.active .node { opacity: 0.15; }
+    svg.alluvial.active .link.hl { opacity: 0.9; stroke: #313335; }
+    svg.alluvial.active .link.hover-hide { opacity: 0 !important; pointer-events: none; }
+    svg.alluvial.active .node.hl { opacity: 1; }
+    svg.alluvial .link.link-req-parent { opacity: 0 !important; pointer-events: none; }
+    svg.alluvial.show-req-parent .link.link-req-parent.hl {
+      opacity: 0.9 !important; stroke: #313335; pointer-events: stroke;
+    }
+    svg.alluvial.test-focus .link.link-node-req-dim { opacity: 0; pointer-events: none; }
+    svg.alluvial.test-focus.active .link.link-node-req-dim { opacity: 0; pointer-events: none; }
+    svg.alluvial.test-focus.active .link.hl.link-node-req-dim { opacity: 0.9; stroke: #313335; pointer-events: stroke; }
+    svg.alluvial .node.sel rect { stroke: #313335; stroke-width: 3; }
+    svg.alluvial.focus-med-unit .node.node-med-dim { opacity: 0.12; pointer-events: none; }
+    svg.alluvial.focus-med-unit.active .node.node-med-dim { opacity: 0.12; }
+    .alluvial-detail { padding: 12px 14px; border-radius: 6px;
+      background: rgba(244, 244, 245, 0.6);
+      border-left: 4px solid rgba(25, 211, 197, 0.9);
+      font-size: 14px; line-height: 1.45; color: #313335; }
+    .alluvial-detail:not(.visible) { display: none; }
+    .alluvial-detail-title {
+      font-weight: 600; margin-bottom: 4px;
+      overflow-wrap: anywhere; word-break: break-all;
+    }
+    .alluvial-detail-body { white-space: pre-wrap; }
+    .alluvial-detail-field { margin-top: 10px; }
+    .alluvial-detail-field + .alluvial-detail-field { margin-top: 1em; }
+    .alluvial-detail-label { font-weight: 600; margin-bottom: 2px; }
+    .alluvial-detail-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; background: transparent; }
+    .alluvial-detail-table th, .alluvial-detail-table td {
+      border: 1px solid rgba(49, 51, 53, 0.14); padding: 5px 7px; text-align: left; vertical-align: top;
+      background: transparent;
+    }
+    .alluvial-detail-table th { background: rgba(49, 51, 53, 0.07); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <label><input type="checkbox" id="opt" checked> Optimize free columns (minimize crossings)</label>
+    <span id="status"></span>
+  </div>
+  <div id="layout">
+    <div id="chart"></div>
+    <div id="alluvial-detail"></div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="alluvial.js"></script>
+  <script>
+    const optBox = document.getElementById("opt");
+    function showStatus(r) {
+      document.getElementById("status").textContent =
+        "Columns: " + r.columns + " · Links: " + r.links + " · Crossings: " + r.crossings +
+        (r.selected ? " · Focus: " + r.selected + " (click empty space to show all)" : " · Click a node to focus");
+    }
+    function draw() {
+      AlluvialRender.render(ALLUVIAL, { optimize: optBox.checked, onDraw: showStatus });
+    }
+    optBox.addEventListener("change", draw);
+    draw();
+  </script>
+</body>
+</html>
