@@ -10,10 +10,10 @@
 //     id    = used by links (must be unique)
 //     label = shown in the box (optional, defaults to id)
 //     text  = shown in the detail panel on hover (optional)
-// - Optional table in the hover box (for item objects only):
-//     table: { columns: ["Test steps", "Expected results"],
+// - Optional table in the hover box (for item objects only). You can combine item.text and table.
+//     table: { testName, description, text, columns: ["Test Steps", "Expected Results"],
 //              rows: [ ["step 1", "result 1"], ["step 2", "result 2"] ] }
-//   Each inner array is one row; its entries line up with the column names.
+//   testName, description, text (notes) are optional. Each row lines up with columns.
 // - A link only needs { from, to }. Links may skip columns.
 // - TC -> requirement links may add verify: "full" | "partial" (drives checkmarks on L3/L2).
 // - Requirement items may set coverage: "full" | "partial" | "none" to override auto; omit or "auto" to derive from TC links.
@@ -254,7 +254,7 @@ const ALLUVIAL = {
                 ["3. Launch the system with a mock stim-core, a mock controller, and functional audio", "3. System manager logs phase Ready"],
                 ["4. Simulate a long press and verify phase change", "4. System manager logs a long press, phase Countdown, and eventually phase Active"],
                 ["5. Simulate a long press with the audio output not opening or sound being unable to play", "5. System manager logs phase Error"],
-                ["6. Simulate press of buttons and verify no state/phase change", "System manager does not log any phase changes, alert and shutdown logged after 10 s"] // after 10 s in this audio error we alert and shtudown fyi
+                ["6. Simulate press of buttons and verify no state/phase change", "System manager does not log any phase changes, alert and shutdown logged after 10 s"], // after 10 s in this audio error we alert and shtudown fyi
                 ["7. Repeat 3. to 5. but clear audio error after < 10 s", "Log sequence from 3. to 5. with phase Standby after clearing the fault"],
                 ["8. Varify the phase does not become Active after the audio fault injection", "System manager does not log Active after the Error"]
             ]
@@ -267,6 +267,37 @@ const ALLUVIAL = {
                 ["1. Launch the system with a mock stim-core and a mock controller", "1. System manager logs Ready"],
                 ["2. Simulate a long press and verify phase change", "2. System manager logs a long press, phase Countdown, and eventually phase Active"],
                 ["3. Simulate any press and mock stim-core refusing Standby", "System manager logs corresponding press, repeated Standby commands every second, alert cue and shutdown after 5 tries"]
+            ]
+        } },
+        { id: "TC-015", label: "TC-015", table: { 
+            testName: "Archiver Handling",
+            description: "Test archiver handling",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Launch the system with a mock stim-core, a mock controller, and a temporary module streaming predefined data (incl. data the archiver can not identify) which the archiver subscribes to exlusively and log the UTC start time to stdout", 
+                    "1. System manager logs Ready, archiver logs recording started"],
+                ["2. Command archiver to stop recording (log to stdout)", "2. System manager logs archiver stopped"], 
+                ["3. Request status from archiver", "3. System manager logs receipt of information about recording status (idle), session path, bytes written, drops and gaps"],
+                ["4. Command acrhiver to restart recording (log to stdout)", "4. System manager logs archiver started."],
+                ["5. Request status from archiver", "5. System manager logs receipt of information about recording status (running), session path, bytes written, drops and gaps"],
+                ["6. Reboot the system after having played the predefined sequence and reboot", "6. System manager logs Readys"],
+                ["7. Verify the archiver's last session is written as required", "7. The recorded session is saved to its own directory below the configured root directory together with the configuration record of the session and the UTC start time of the previous journald log and archiver start time agree with reasonable precision (TODO do these come from the same clock?),  "],
+                ["8. Verify the archiver logs the required information",
+                    "8. The archiver logs each message with its log time, the publish time given by the temporary module with a resolution of 1 ns and for array messages with their sequence number, source time, and index label. The recording gaps are visible and correspond to the logged start and stop times from the corresponding journald file"],
+                ["9. Verify messages not identifiable show a sequence gap", "9. Archiver logs show gaps as expected based on predefined sequence sent"]
+            ]
+        } },
+        { id: "TC-016", label: "TC-016", table: { 
+            testName: "System Manager Startup",
+            description: "Test behavior for system manager startup",
+            text: "TODO: Two options, depending on whether we add another startup sound to GSM and must determine what 30 s is relative to.",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                // ssh-ing into it takes time so relying on live logs after a startup means we lose data. However, we want live logs to react quickly. Thus, once ssh-ed into it, get logs since start + live
+                ["1. Launch the system with a mock stim-core, a mock controller and live view of journald (after ssh-ing, get live view and logs since start)", "1. System manager logs Ready"],
+                ["2a. Verify startup sounds played within 30 s", "2a. TODO: time synced after bootup sometimes I think No clue how this jump is handled. Compare time of first systemd log to startup sound log and GSM's POST passed log"], // assumes startup sound in gate
+                ["2b. Verify startup sounds played within 30 s", "2a. Compare time of first systemd log to GSM logging startup sound"], // assumes startup sound asserted in GSM
+  
             ]
         } },
     ] },
@@ -438,7 +469,11 @@ const ALLUVIAL = {
     { from: "TC-013", to: "med-unit" },
     { from: "TC-013", to: "med-radxa" }, // docker can't reach sink nicely
     { from: "TC-014", to: "med-unit" },
-    { from: "TC-014", to: "med-docker" }, // docker can't reach sink nicely
+    { from: "TC-014", to: "med-docker" },
+    { from: "TC-015", to: "med-unit" },
+    { from: "TC-015", to: "med-docker" }, 
+    { from: "TC-016", to: "med-unit" },
+    { from: "TC-016", to: "med-radxa" }, // timing tested -> ideally use the exact device haha
 
     // node -> low-level requirement
     { from: "obr-acquisition", to: "SW-ACQ-01" }, { from: "obr-acquisition", to: "SW-ACQ-02" },
@@ -723,7 +758,18 @@ const ALLUVIAL = {
     { from: "TC-014", to: "SW-OBR-07", verify: "partial" }, // test obr tells user state of system (only assess one error and standby sound here...)
     { from: "TC-014", to: "SW-GSM-09", verify: "partial" }, // tests audios are logged for phase changes
     { from: "TC-014", to: "SW-GSM-05", verify: "partial" }, // button logic per state 
-    { from: "TC-014", to: "SW-GSM-18", verify: "partial" },
+    { from: "TC-014", to: "SW-GSM-18", verify: "partial" }, // enter error state
+
+    { from: "TC-015", to: "SW-ARC-01", verify: "full" }, // time and sequence
+    { from: "TC-015", to: "SW-ARC-02", verify: "full" }, // visible loss
+    { from: "TC-015", to: "SW-ARC-03", verify: "full" }, // recording control
+    { from: "TC-015", to: "SW-ARC-07", verify: "full" }, // recorded streams
+    { from: "TC-015", to: "SW-ARC-08", verify: "full" }, // sessions
+
+    { from: "TC-016", to: "SW-GSM-13", verify: "full" }, // sessions
+    // { from: "TC-016", to: "SW-GSM-09", verify: "full" }, // TODO: do we fulfill this even if we don't check the 500 ms? so basically just the audio part?
+    { from: "TC-016", to: "SW-OBR-07", verify: "full" }, // 
+
 
 ]
 };

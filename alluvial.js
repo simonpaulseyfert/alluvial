@@ -810,6 +810,13 @@
       if (table) {
         if (table.testName) appendLabeledBlock(panel, "Test Name", table.testName);
         if (table.description) appendLabeledBlock(panel, "Description", table.description);
+        const tableText = table.text || table.notes;
+        if (tableText) {
+          const body = document.createElement("div");
+          body.className = "alluvial-detail-body";
+          body.textContent = tableText;
+          panel.appendChild(body);
+        }
         if (table.columns && table.rows) panel.appendChild(buildTable(table));
       }
       const cov = model.itemCoverage.get(id);
