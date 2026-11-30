@@ -117,7 +117,16 @@
     return "";
   }
 
-  function buildModel(data) {
+  function buildModel(data, coverageSource) {
+    const covData = coverageSource || data;
+    const covItemCol = new Map();
+    covData.columns.forEach((c, ci) => c.items.forEach(it => {
+      const id = typeof it === "string" ? it : it.id;
+      covItemCol.set(id, ci);
+    }));
+    const tcColIdxCov = covData.columns.findIndex(c => c.id === "tc");
+    const itemCoverage = computeTcCoverage(covData, covItemCol, tcColIdxCov);
+
     const itemText = new Map();
     const itemLabel = new Map();
     const itemTable = new Map();
@@ -144,7 +153,6 @@
     const unitCol = colIndexById.get("unit");
     const tcCol = colIndexById.get("tc");
     const tcColIdx = tcCol !== undefined ? tcCol : -1;
-    const itemCoverage = computeTcCoverage(data, itemCol, tcColIdx);
 
     const tcViaMedUnit = new Set();
     if (tcCol !== undefined) {
@@ -606,7 +614,7 @@
   function draw() {
     const data = state.selected ? focusData(state.data, state.selected) : state.data;
     const o = Object.assign({}, DEFAULTS, state.data.options || {}, state.overrides);
-    const model = buildModel(data);
+    const model = buildModel(data, state.data);
     const pl = pairLinks(model);
     const crossings = o.optimize ? optimize(model, o.passes) : totalCrossings(model, pl);
 

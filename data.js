@@ -300,6 +300,68 @@ const ALLUVIAL = {
   
             ]
         } },
+        { id: "TC-017", label: "TC-017", table: { 
+            testName: "Axon Mesh",
+            description: "Test system behavior related to the axon mesh",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Launch the system with a mock stim-core, a mock controller, a temporary observer module, a temporary publisher module with a pre-defined (latched) notifications sequence, a prolonged launching timeout in system manager, and a temporary module not named in axon's config file", 
+                    "1. Axon tries to connect each node to the mesh, the system manager's launching timeout does not fire, the temporary module not named in the config does not join the mesh"],
+                ["2. Simulate the observer not joining the axon mesh and the publisher module sending a notification on its latched topic", 
+                    "2. Axon retries to connect the observer module"],
+                ["3. Simulate the observer now joining after the publisher module has already published notifications from the latched topic", 
+                    "3. The observer joins the mesh and receives the last notification of the latched topic from the publisher module and each module on the mesh is notified of the observer joining"],
+                ["4. Verify notifications work as intended", 
+                    "4. The observer receives the publisher's notifications in the order they were published as defined in the predefined sequence"],                
+                ["5. Simulate the observer losing the connection to the axon mesh and the publisher module sending a notification on its latched topic", 
+                    "5. Each node is notified of the observer leaving the mesh within 5 s, axon retries to connect the observer module"],
+                ["6. Simulate the observer now re-joining the axon mesh", 
+                    "6. Each node is notified of the observer joining the mesh and the observer receives the last notification of the latched topic from the publisher module"],  
+            ]
+        } },
+        { id: "TC-018", label: "TC-018", table: { 
+            testName: "Axon Communication",
+            description: "Test axon's communciation features",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Launch the system with a mock stim-core, a mock controller, and a temporary observer module subscribing i) to the stream of a temporary publisher module with a pre-defined publisher (stream, RPCs, and notifications) sequence, ii) the stream of the decoder and acquisition module iii) to the publisher's broadcast command, and a second temporary observer also subscribing to the publisher's broadcast command", 
+                    "1. Axon runs each node as a node on the brokerless peer-to-peer mesh and connects each node to the mesh"],
+                ["2. Verify notifications work as intended", 
+                    "2. The observer receives the publisher's notifications in the order they were published as defined in the predefined sequence"],    
+                ["3. Simulate and verify the healthy RPC path from the publisher to the observer module", 
+                    "3. Axon serves the request and returns a reply to the publisher within the publisher's timeout plus 500 ms"],
+                ["4. Simulate a handler and timeout error for the RPC path from the publisher to the observer module and verify intended behavior", 
+                    "4. Axon serves the request and returns a handler or timeout error to the publisher within the publisher's timeout plus 500 ms"],
+                ["5. Verify streaming works as intended", 
+                    "5. The observer receives the correct header (with channel names, data type and nominal rate) of the publisher module's stream before the correct data stream sequence starts and each chunk receives the observer module within 100 ms"],
+                ["6. Verify chunk numbering works as intended", 
+                    "6. The observer receives chunks from the publisher's stream with consecutive numbering unless a chunk from the predefined sequence was lost"],
+                ["7. Verify source time and timestamp handling", 
+                    "7. Corresponding chunk from acquisition's and decoder's streams carry the source time from a monotonic clock acquisition stamped it with"],
+                ["8. Verify broadcast command handling works as intended", 
+                    "8. Axon delivers the broadcast command from the publisher module to both observer modules and returns an acknowledgement to the publisher"],
+                ["9. Publisher module sends a get_status request to observer module","Axon answers the publisher's request within 1 s with the status of the framework and the status of the observer node"],
+                ["10. Send SIGKILL to the second temporary observer and verify communication keeps working", 
+                    "10. The axon mesh detects the module leaving, the first observer module keeps receiving the predefined notification, broadcast, and stream from the publisher"]
+            ]
+        } },
+        { id: "TC-019", label: "TC-019", table: { 
+            testName: "Node States",
+            description: "Test node states behavior",
+            text: "increasing watchdog interval requires a drop in, then daemon reload, then SM restart. Is that okay?",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Launch the system with a mock stim-core, a mock controller, a temporary test module with a predefined notification sequence, an operator client on the loopback interface, and a longer Systemd Watchdog timeout for system manager", 
+                    "1. The operator client discovers the nodes and system manager holds the device lease for stim-core"],
+                ["2. Verify every node runs through defined steps", "2. Every node runs through configure, start, periodic tick"],
+                ["3. Verify the operator can subscribe to notifications from the test module and call the test module's RPCs", 
+                    "3. The operator detects the test module's notifications with the correkill -CONT to sct predefined sequence and can send RPCs to the test module"],
+                ["4. Send kill -STOP to system manager to freeze the process and verify the device lease for stim-core does not get renewed", "4. The lease is freed no later than its time to live after the last renewal"],
+                ["5. Send kill -CONT to system manager to unfreeze the process and verify system manger gets the lease back", "5. System manger holds the device lease for stim-core"],
+                ["6. Attempt assigning a second lease for the stim-core device to the test module", "6. Assigning a second lease for the stim-core device is refused"],
+                ["7. Stimulate a shutdown and verify intended behavior", "7. Each module goes into the shutdown state and ends the process with exit code 0"]
+            ]
+        } },
     ] },
     { id: "node", label: "Node", fixed: true, items: [
         "obr-acquisition",
@@ -474,6 +536,12 @@ const ALLUVIAL = {
     { from: "TC-015", to: "med-docker" }, 
     { from: "TC-016", to: "med-unit" },
     { from: "TC-016", to: "med-radxa" }, // timing tested -> ideally use the exact device haha
+    { from: "TC-017", to: "med-docker" }, // could do on radxa but docker should be fine
+    { from: "TC-017", to: "med-unit" },
+    { from: "TC-018", to: "med-radxa" }, // because of 100 ms timing requirement 
+    { from: "TC-018", to: "med-unit" },
+    { from: "TC-019", to: "med-docker" },
+    { from: "TC-019", to: "med-unit" },
 
     // node -> low-level requirement
     { from: "obr-acquisition", to: "SW-ACQ-01" }, { from: "obr-acquisition", to: "SW-ACQ-02" },
@@ -770,6 +838,33 @@ const ALLUVIAL = {
     // { from: "TC-016", to: "SW-GSM-09", verify: "full" }, // TODO: do we fulfill this even if we don't check the 500 ms? so basically just the audio part?
     { from: "TC-016", to: "SW-OBR-07", verify: "full" }, // 
 
+    { from: "TC-017", to: "SW-AXN-06", verify: "full" }, // 
+    { from: "TC-017", to: "SW-AXN-07", verify: "full" }, // 
+    { from: "TC-017", to: "SW-AXN-11", verify: "full" }, // 
+    { from: "TC-017", to: "SW-AXN-14", verify: "full" }, // 
+    { from: "TC-017", to: "SW-OBR-16", verify: "partly" }, // every obr node shall join the graph named by the config
 
+
+
+    { from: "TC-018", to: "SW-AXN-01", verify: "full" }, // 
+    { from: "TC-018", to: "SW-AXN-02", verify: "full" }, // 
+    { from: "TC-018", to: "SW-AXN-03", verify: "full" }, // 
+    { from: "TC-018", to: "SW-AXN-04", verify: "full" }, // 
+    { from: "TC-018", to: "SW-AXN-06", verify: "partly" }, // we detect whether it connects all nodes to the mesh, but the loss timing not assessed
+    { from: "TC-018", to: "SW-AXN-07", verify: "partly" }, // 
+    { from: "TC-018", to: "SW-AXN-08", verify: "fully" }, // 
+
+    { from: "TC-018", to: "SW-AXN-10", verify: "full" }, // 
+    { from: "TC-018", to: "SW-AXN-12", verify: "full" }, // 
+    { from: "TC-018", to: "SW-AXN-13", verify: "full" }, // 
+
+    { from: "TC-019", to: "SW-AXN-05", verify: "full" }, // 
+    { from: "TC-019", to: "SW-AXN-09", verify: "full" }, // 
+    { from: "TC-019", to: "SW-AXN-15", verify: "full" }, // 
+
+    // maybe do obr-10 partly here?
+    // axn-05 missing
+    // axn-09 missing
+    // axn-15 missing
 ]
 };
