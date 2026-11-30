@@ -761,10 +761,34 @@
       root.parentNode.insertBefore(panel, root);
     }
     panel.classList.add("alluvial-detail");
+
+    function tableColumnWidths(columns, rows) {
+      const weights = columns.map((col, ci) => {
+        let w = String(col).length;
+        for (const row of rows) w += String(row[ci] ?? "").length;
+        return w;
+      });
+      const total = weights.reduce((a, b) => a + b, 0) || 1;
+      const minPct = 22;
+      const maxPct = 78;
+      let pcts = weights.map(w => (100 * w) / total);
+      pcts = pcts.map(p => Math.min(maxPct, Math.max(minPct, p)));
+      const sum = pcts.reduce((a, b) => a + b, 0);
+      return pcts.map(p => `${((100 * p) / sum).toFixed(1)}%`);
+    }
+
     // Builds a table from { columns: [...], rows: [[...], ...] }
     function buildTable(t) {
       const table = document.createElement("table");
       table.className = "alluvial-detail-table";
+      const widths = tableColumnWidths(t.columns, t.rows);
+      const colgroup = document.createElement("colgroup");
+      widths.forEach(w => {
+        const col = document.createElement("col");
+        col.style.width = w;
+        colgroup.appendChild(col);
+      });
+      table.appendChild(colgroup);
       const head = document.createElement("tr");
       t.columns.forEach(c => {
         const th = document.createElement("th");
