@@ -421,11 +421,11 @@ const ALLUVIAL = {
             ]
         } },
         { id: "TC-022", label: "TC-022", table: { 
-            testName: "TODO",
-            description: "TODO",
+            testName: "ECoG Handling",
+            description: "Test behavior for ECoG handling",
             text: "TODO: does the test need to change when running on med-pc-sm-platfrom? (not really sure how anything works there)",
             columns: ["Test Steps", "Expected Results"],
-           rows: [
+            rows: [
                 ["1. Launch the system with a mock-stim core and a mock controller", "1. System manager logs phase Ready"],
                 // TODO do we need to use simulated data to cross check what it computes or not?
                 ["2. Verify ECoG acquisition and streaming according to the configuration", 
@@ -434,6 +434,20 @@ const ALLUVIAL = {
                 ["4. Simulate loss of raw ECoG data from connected implant", 
                     "4. Obr-acquisition reports a fault after the configured timeout (default 15 s), system manager logs phase Error and corresponding audio, obr-acquisition disconnects its devices and searches for them again, system manager logs phase Connecting"],
                 ["5. Verify acquisition waits the configured settle time after a start", "5. After system manager logging the sending of start-acquisition, obr-acquisition's delivery of the first chunk is delayed by the settle time TODO how do we check this timing difference though?"],
+            ]
+        } },
+        { id: "TC-023", label: "TC-023", table: { 
+            testName: "TODO",
+            description: "TODO",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Launch the system with a mock-stim core, a mock controller, and no configuration file or tflite model", 
+                    "1. System manager logs receipt of decoder fault and phase Error"], // DEC-06
+                ["2. Launch the system with a mock-stim core, a mock controller, with configuration file without classnames, and a tflite model", 
+                    "2. System manager logs phase Ready and the decoder publishes the values of every prediction in the class order of the model"],
+                ["3. Launch the system with a mock-stim core, a mock controller, with configuration file with classnames, and a tflite model", 
+                    "3. System manager logs phase Ready and the decoder publishes the values of every prediction in the class order of the model and annouces the the class names in from  the config files in the header of the prediction stream"],
+                ["4. "]
             ]
         } },
     ] },
@@ -623,7 +637,8 @@ const ALLUVIAL = {
     { from: "TC-022", to: "med-radxa" }, // has to be radxa for SW-ACQ-15
     { from: "TC-022", to: "med-pc-sm-platfrom" }, // and/or this for SW-ACQ-15
     { from: "TC-022", to: "med-unit" },
-
+    { from: "TC-023", to: "med-unit" },
+    { from: "TC-023", to: "med-docker" }, 
 
     // node -> low-level requirement
     { from: "obr-acquisition", to: "SW-ACQ-01" }, { from: "obr-acquisition", to: "SW-ACQ-02" },
@@ -980,6 +995,11 @@ const ALLUVIAL = {
     { from: "TC-022", to: "SW-ACQ-10", verify: "full" }, // 
     { from: "TC-022", to: "SW-ACQ-14", verify: "full" }, // 
     { from: "TC-022", to: "SW-ACQ-15", verify: "full" }, // 
+
+    { from: "TC-023", to: "SW-DEC-03", verify: "full" }, // 
+    { from: "TC-023", to: "SW-DEC-06", verify: "full" }, // 
+
+
 
     // 04 maybe also to positioning although we also need to test the reject
     // TODO SW-OBR-10 can probably be added almost everywhere as partly
