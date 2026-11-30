@@ -973,6 +973,8 @@ const ALLUVIAL = {
     { from: "TC-021", to: "SW-ACQ-05", verify: "full" }, // 
     { from: "TC-021", to: "SW-ACQ-06", verify: "full" }, // 
     { from: "TC-021", to: "SW-ACQ-13", verify: "full" }, // 
+    { from: "TC-021", to: "SW-OBR-02", verify: "full" }, // 
+
 
     { from: "TC-022", to: "SW-ACQ-09", verify: "full" }, // 
     { from: "TC-022", to: "SW-ACQ-10", verify: "full" }, // 
@@ -980,6 +982,6 @@ const ALLUVIAL = {
     { from: "TC-022", to: "SW-ACQ-15", verify: "full" }, // 
 
     // 04 maybe also to positioning although we also need to test the reject
-
+    // TODO SW-OBR-10 can probably be added almost everywhere as partly
 ]
 };
