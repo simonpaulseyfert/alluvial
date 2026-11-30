@@ -43,7 +43,9 @@ const ALLUVIAL = {
         { id: "med-radxa", label: "Radxa", text: "Runs on Radxa hardware" },
         { id: "med-docker", label: "Docker", text: "Runs in Docker / compose stack" },
         { id: "med-unit", label: "Unit tests", text: "Runs as an automated unit test" },
-        { id: "med-pps", label: "Progr. Power Supply", text: "Requires a programmable power supply" }
+        { id: "med-pps", label: "Progr. Power Supply", text: "Requires a programmable power supply" },
+        { id: "med-pc-sm-platfrom", label: "PC SM Platfrom", text: "Test on the platform the PC SM uses (e.g., SW-ACQ-15 or SW-DEC-05 require it)" }
+
     ] },
     { id: "tc", label: "TC", fixed: true, items: [
         { id: "TC-001", label: "TC-001", table: {
@@ -325,7 +327,7 @@ const ALLUVIAL = {
             columns: ["Test Steps", "Expected Results"],
             rows: [
                 ["1. Launch the system with a mock stim-core, a mock controller, and a temporary observer module subscribing i) to the stream of a temporary publisher module with a pre-defined publisher (stream, RPCs, and notifications) sequence, ii) the stream of the decoder and acquisition module iii) to the publisher's broadcast command, and a second temporary observer also subscribing to the publisher's broadcast command", 
-                    "1. Axon runs each node as a node on the brokerless peer-to-peer mesh and connects each node to the mesh"],
+                    ", system manager reports Ready"],
                 ["2. Verify notifications work as intended", 
                     "2. The observer receives the publisher's notifications in the order they were published as defined in the predefined sequence"],    
                 ["3. Simulate and verify the healthy RPC path from the publisher to the observer module", 
@@ -334,15 +336,19 @@ const ALLUVIAL = {
                     "4. Axon serves the request and returns a handler or timeout error to the publisher within the publisher's timeout plus 500 ms"],
                 ["5. Verify streaming works as intended", 
                     "5. The observer receives the correct header (with channel names, data type and nominal rate) of the publisher module's stream before the correct data stream sequence starts and each chunk receives the observer module within 100 ms"],
-                ["6. Verify chunk numbering works as intended", 
-                    "6. The observer receives chunks from the publisher's stream with consecutive numbering unless a chunk from the predefined sequence was lost"],
-                ["7. Verify source time and timestamp handling", 
-                    "7. Corresponding chunk from acquisition's and decoder's streams carry the source time from a monotonic clock acquisition stamped it with"],
-                ["8. Verify broadcast command handling works as intended", 
-                    "8. Axon delivers the broadcast command from the publisher module to both observer modules and returns an acknowledgement to the publisher"],
-                ["9. Publisher module sends a get_status request to observer module","Axon answers the publisher's request within 1 s with the status of the framework and the status of the observer node"],
-                ["10. Send SIGKILL to the second temporary observer and verify communication keeps working", 
-                    "10. The axon mesh detects the module leaving, the first observer module keeps receiving the predefined notification, broadcast, and stream from the publisher"]
+                ["6. Verify acquisition streaming works as intended", 
+                    "6. The observer receives the correct header (with channel names, sampling rate, and samples per chunk) of the acquisition module's stream before the data stream starts"],
+                ["7. Verify chunk numbering works as intended", 
+                    "7. The observer receives chunks from the publisher's stream with consecutive numbering unless a chunk from the predefined sequence was lost"],
+                ["8. Verify acquisition chunk labelling", "8. Acquisition labels every chunk with its segment number and the index of its first sample"]
+                ["9. Verify source time and timestamp handling", 
+                    "9. Corresponding chunk from acquisition's and decoder's streams carry the source time from a monotonic clock acquisition stamped it with"],
+                ["10. Verify broadcast command handling works as intended", 
+                    "10. Axon delivers the broadcast command from the publisher module to both observer modules and returns an acknowledgement to the publisher"],
+                ["11. Publisher module sends a get_status request to observer module",
+                    "11. Axon answers the publisher's request within 1 s with the status of the framework and the status of the observer node"],
+                ["12. Send SIGKILL to the second temporary observer and verify communication keeps working", 
+                    "12. The axon mesh detects the module leaving, the first observer module keeps receiving the predefined notification, broadcast, and stream from the publisher"]
             ]
         } },
         { id: "TC-019", label: "TC-019", table: { 
@@ -360,6 +366,34 @@ const ALLUVIAL = {
                 ["5. Send kill -CONT to system manager to unfreeze the process and verify system manger gets the lease back", "5. System manger holds the device lease for stim-core"],
                 ["6. Attempt assigning a second lease for the stim-core device to the test module", "6. Assigning a second lease for the stim-core device is refused"],
                 ["7. Stimulate a shutdown and verify intended behavior", "7. Each module goes into the shutdown state and ends the process with exit code 0"]
+            ]
+        } },
+        //{ id: "TC-020", label: "TC-020", table: { 
+        //    testName: "Connecting and Positioning",
+        //    description: "Test acquisition behavior during discovery, connecting, and positioning",
+        //    columns: ["Test Steps", "Expected Results"],
+        //   rows: [
+        //        ["1.", "1."],
+        //        ["2. ", "2."],
+        //    ]
+        //} },
+        { id: "TC-020", label: "TC-020", table: { 
+            testName: "Launching, Connection, Saving, and Shutdown",
+            description: "Verify connection handling for (un)healthy paths, data saving, and shutdown behavior",
+            text: "TODO in general when we run these tests with the real SM, etc. we need to make sure no launching, connecting, etc. timeouts fire. TODO do we even run this with SM?",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Launch the system with a mock stim-core, a mock container, and acquisition with a configured terminal and an sevearl implant calibration file where only one matches the RFID, and a mock backend with a predefined ECoG sequence", 
+                    "1. Terminal and implant connect, load onto it the calibration file that matches its RFID, each connection reported"],
+                ["2. Launch the system as in step 1., but simulate the terminal not being found", "2. Acquisition scans for the terminal at least every 500 ms, acquisition reports a fault after configured connection timeout, system manager logs phase error and corresponding audio"],
+                ["3. Launch the system as in step 1., but simulate the implant not being found", 
+                    "3. After 5 s acquisition scans for the implant using its configured RFID, implant connection fails report a transient RF error (acquisition reports a fault at configured timeout), 5 connection attemps logged in total, system manager logs phase error and corresponding audio"],
+                ["4. Launch the system as in step 1., but with several non-matching calibration files", "4. Implant connects without calibration and reports so"],
+                ["5. Launch the system as in step 1., but with setting-values outside the allowed values of its SWDS", "5. Acquisition refuses to start"],
+                // TODO how to do this shutdown? should I rather say send a shutdown command instead of this?:
+                ["6. Launch the system as in step 1.", "6. The system reaches phase Ready"], // includes acq. being active (ie acquiring data)
+                ["7. Verify acquisition records the data in SMR and RAW formats","7. The correct predefined data is saved in SMR and RAW formats"],
+                ["8. Simulate a shutdown (resulting in a shutdown command to acquisition)", "8. Acquisition stops acquisition, disconnects every implant and every terminal before it returns"]
             ]
         } },
     ] },
@@ -542,6 +576,8 @@ const ALLUVIAL = {
     { from: "TC-018", to: "med-unit" },
     { from: "TC-019", to: "med-docker" },
     { from: "TC-019", to: "med-unit" },
+    { from: "TC-020", to: "med-docker" }, // not sure docker is enough or can simulate all that we test TODO
+    { from: "TC-020", to: "med-unit" },
 
     // node -> low-level requirement
     { from: "obr-acquisition", to: "SW-ACQ-01" }, { from: "obr-acquisition", to: "SW-ACQ-02" },
@@ -698,6 +734,7 @@ const ALLUVIAL = {
     { from: "TC-002a", to: "SW-OBR-01", verify: "partial" }, // connect again after a loss not verified 
     { from: "TC-002a", to: "SW-OBR-07", verify: "partial" }, // test obr tells user state of system
     { from: "TC-002a", to: "SW-GSM-08", verify: "partial" }, // tests the state we expect during the test
+    { from: "TC-002a", to: "SW-ACQ-13", verify: "partial" }, //  indirectly and only partly tests all ifs of when acq. goes into active or not
 
 
     // TODO decide between A and B
@@ -705,6 +742,7 @@ const ALLUVIAL = {
     { from: "TC-002b", to: "SW-OBR-01", verify: "full" }, // make it fail and check for reconnect
     { from: "TC-002b", to: "SW-OBR-07", verify: "partial" }, // test obr tells user state of system
     { from: "TC-002b", to: "SW-GSM-08", verify: "partial" }, // tests the state we expect during the test
+    { from: "TC-002b", to: "SW-ACQ-13", verify: "partial" }, // indirectly and only partly tests all ifs of when acq. goes into active or not
 
 
     { from: "TC-003", to: "SW-GSM-23", verify: "full" },
@@ -853,6 +891,9 @@ const ALLUVIAL = {
     { from: "TC-018", to: "SW-AXN-06", verify: "partly" }, // we detect whether it connects all nodes to the mesh, but the loss timing not assessed
     { from: "TC-018", to: "SW-AXN-07", verify: "partly" }, // 
     { from: "TC-018", to: "SW-AXN-08", verify: "fully" }, // 
+    { from: "TC-018", to: "SW-ACQ-11", verify: "fully" }, // 
+    { from: "TC-018", to: "SW-ACQ-12", verify: "fully" }, // 
+
 
     { from: "TC-018", to: "SW-AXN-10", verify: "full" }, // 
     { from: "TC-018", to: "SW-AXN-12", verify: "full" }, // 
@@ -863,8 +904,26 @@ const ALLUVIAL = {
     { from: "TC-019", to: "SW-AXN-15", verify: "full" }, // 
 
     // maybe do obr-10 partly here?
-    // axn-05 missing
-    // axn-09 missing
-    // axn-15 missing
+    // we could do sth like this here when checking streams anyway...
+    // While acquiring, the obr acquisition shall deliver the raw ecog of the configured channels in chunks of the configured size, at the configured sampling rate and gain.
+
+
+    { from: "TC-020", to: "SW-ACQ-01", verify: "full" }, // 
+    { from: "TC-020", to: "SW-ACQ-02", verify: "full" }, // 
+    { from: "TC-020", to: "SW-ACQ-07", verify: "full" }, // 
+    { from: "TC-020", to: "SW-ACQ-08", verify: "full" }, // 
+    { from: "TC-020", to: "SW-ACQ-17", verify: "full" }, // 
+    { from: "TC-020", to: "SW-ACQ-16", verify: "full" }, // 
+    { from: "TC-020", to: "SW-ACQ-17", verify: "full" }, // 
+    { from: "TC-020", to: "SW-ACQ-18", verify: "full" }, // 
+    { from: "TC-020", to: "SW-OBR-07", verify: "partly" }, // 
+    { from: "TC-020", to: "SW-OBR-11", verify: "partly" }, // 
+    { from: "TC-020", to: "SW-OBR-13", verify: "partly" }, // 
+
+
+    // add 11 to axon tests probably as full
+    // also check 10
+    // 04 maybe also to positioning although we also need to test the reject
+
 ]
 };

@@ -590,9 +590,17 @@
   }
 
   // ------------------------------------------------------------- state
-  const state = { data: null, overrides: null, onDraw: null, selected: null };
+  const state = {
+    data: null,
+    overrides: null,
+    onDraw: null,
+    selected: null,
+    previewFocus: null,
+    lastPointer: null
+  };
 
   function render(data, overrides) {
+    ensureChartPointerHandlers();
     state.data = data;
     state.overrides = overrides || {};
     state.onDraw = state.overrides.onDraw || null;
@@ -601,18 +609,98 @@
 
   function select(id) {
     state.selected = id;
+    state.previewFocus = null;
     return draw();
   }
 
   function clearSelection() {
     if (state.selected === null) return null;
     state.selected = null;
+    state.previewFocus = null;
     return draw();
+  }
+
+  function itemColumnIn(data, id) {
+    if (!data || !id) return -1;
+    const itemId = it => (typeof it === "string" ? it : it.id);
+    for (let ci = 0; ci < data.columns.length; ci++) {
+      const col = data.columns[ci];
+      for (const it of col.items) {
+        if (itemId(it) === id) return ci;
+      }
+    }
+    return -1;
+  }
+
+  function tcColIndex() {
+    return state.data ? state.data.columns.findIndex(c => c.id === "tc") : -1;
+  }
+
+  function medColIndex() {
+    return state.data ? state.data.columns.findIndex(c => c.id === "medium") : -1;
+  }
+
+  function isTcItemId(id) {
+    const tcCol = tcColIndex();
+    return tcCol >= 0 && itemColumnIn(state.data, id) === tcCol;
+  }
+
+  function isMediumItemId(id) {
+    const medCol = medColIndex();
+    return medCol >= 0 && itemColumnIn(state.data, id) === medCol;
+  }
+
+  /** TC-column hover preview while a TC or medium item stays the real selection. */
+  function shouldPreviewTcOnHover(hoverId) {
+    if (!state.data || !state.selected || !hoverId || hoverId === state.selected) return false;
+    if (tcColIndex() < 0 || !isTcItemId(hoverId)) return false;
+    return isTcItemId(state.selected) || isMediumItemId(state.selected);
+  }
+
+  function setTcPreview(id) {
+    if (!shouldPreviewTcOnHover(id)) return;
+    if (state.previewFocus === id) return;
+    state.previewFocus = id;
+    draw();
+  }
+
+  function clearTcPreview() {
+    if (!state.previewFocus) return;
+    state.previewFocus = null;
+    draw();
+  }
+
+  function syncTcPreviewFromPointer() {
+    if (!state.data || !state.lastPointer) return;
+    if (!state.selected || (!isTcItemId(state.selected) && !isMediumItemId(state.selected))) {
+      clearTcPreview();
+      return;
+    }
+    const el = document.elementFromPoint(state.lastPointer.x, state.lastPointer.y);
+    const node = el && el.closest ? el.closest(".node") : null;
+    const id = node && node.getAttribute ? node.getAttribute("data-id") : null;
+    if (id && shouldPreviewTcOnHover(id)) setTcPreview(id);
+    else clearTcPreview();
+  }
+
+  function ensureChartPointerHandlers() {
+    const root = document.getElementById("chart");
+    if (!root || root.dataset.tcPreviewPointer) return;
+    root.dataset.tcPreviewPointer = "1";
+    root.addEventListener("pointermove", e => {
+      state.lastPointer = { x: e.clientX, y: e.clientY };
+      syncTcPreviewFromPointer();
+    });
+    root.addEventListener("pointerleave", () => {
+      state.lastPointer = null;
+      clearTcPreview();
+    });
   }
 
   // ------------------------------------------------------------- rendering
   function draw() {
-    const data = state.selected ? focusData(state.data, state.selected) : state.data;
+    const focusId = state.previewFocus ?? state.selected;
+    const data = focusId ? focusData(state.data, focusId) : state.data;
     const o = Object.assign({}, DEFAULTS, state.data.options || {}, state.overrides);
     const model = buildModel(data, state.data);
     const pl = pairLinks(model);
@@ -922,15 +1010,16 @@
     }
 
     function highlightSelection() {
-      if (!state.selected) return;
+      const focusId = state.previewFocus ?? state.selected;
+      if (!focusId) return;
       resetInteractionClasses();
-      if (usesLinkedTcCascade(state.selected)) highlightLinkedTcCascade(state.selected);
-      else applyHighlight(state.selected);
+      if (usesLinkedTcCascade(focusId)) highlightLinkedTcCascade(focusId);
+      else applyHighlight(focusId);
       syncReqParentLinks(null);
-      if (nodeColIdx >= 0 && itemCol.get(state.selected) === nodeColIdx) {
+      if (nodeColIdx >= 0 && itemCol.get(focusId) === nodeColIdx) {
         highlightReqParentLinks();
       }
-      showDetail(state.selected);
+      showDetail(focusId);
     }
 
     function reachableFromFocused(start, onlyTcsForUnit) {
@@ -1051,8 +1140,16 @@
 
     function updateInteractionHighlight(hoverId) {
       resetInteractionClasses();
+      if (state.previewFocus) {
+        highlightSelection();
+        return;
+      }
       if (state.selected) {
         if (hoverId == null || hoverId === state.selected) {
+          highlightSelection();
+          return;
+        }
+        if (shouldPreviewTcOnHover(hoverId)) {
           highlightSelection();
           return;
         }
@@ -1108,7 +1205,7 @@
     cols.forEach(col => col.order.forEach(id => {
       if (model.dummies.has(id)) return;
       const b = box.get(id);
-      const g = svgEl("g", { class: "node" }, nodeG);
+      const g = svgEl("g", { class: "node", "data-id": id }, nodeG);
       const nh = b.h != null ? b.h : o.nodeHeight;
       svgEl("rect", {
         x: b.x, y: b.y, width: o.nodeWidth, height: nh,
@@ -1130,6 +1227,11 @@
       if (data.focusMedUnit && MEDIUM_UNIT_OTHER.has(id)) g.classList.add("node-med-dim");
       if (state.selected === id) g.classList.add("sel");
       g.addEventListener("mouseenter", () => {
+        if (state.previewFocus) {
+          showDetail(state.previewFocus);
+          return;
+        }
+        if (shouldPreviewTcOnHover(id)) return;
         updateInteractionHighlight(id);
         showDetail(id);
       });
@@ -1138,6 +1240,7 @@
         select(id);
       });
       g.addEventListener("mouseleave", () => {
+        if (state.previewFocus) return;
         updateInteractionHighlight(null);
         if (state.selected) showDetail(state.selected);
         else hideDetail();
@@ -1145,11 +1248,12 @@
       nodeEls.set(id, g);
     }));
 
-    if (state.selected) highlightSelection();
+    if (state.previewFocus ?? state.selected) highlightSelection();
     else syncReqParentLinks(null);
 
     const result = { crossings: crossings, columns: n, links: model.links.length, selected: state.selected };
     if (state.onDraw) state.onDraw(result);
+    if (state.lastPointer) requestAnimationFrame(syncTcPreviewFromPointer);
     return result;
   }
 
