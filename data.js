@@ -340,7 +340,7 @@ const ALLUVIAL = {
                     "6. The observer receives the correct header (with channel names, sampling rate, and samples per chunk) of the acquisition module's stream before the data stream starts"],
                 ["7. Verify chunk numbering works as intended", 
                     "7. The observer receives chunks from the publisher's stream with consecutive numbering unless a chunk from the predefined sequence was lost"],
-                ["8. Verify acquisition chunk labelling", "8. Acquisition labels every chunk with its segment number and the index of its first sample"]
+                ["8. Verify acquisition chunk labelling", "8. Acquisition labels every chunk with its segment number and the index of its first sample"],
                 ["9. Verify source time and timestamp handling", 
                     "9. Corresponding chunk from acquisition's and decoder's streams carry the source time from a monotonic clock acquisition stamped it with"],
                 ["10. Verify broadcast command handling works as intended", 
