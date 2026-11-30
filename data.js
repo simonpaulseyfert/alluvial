@@ -420,6 +420,22 @@ const ALLUVIAL = {
                 ["13. Simulate implant voltage below 3.05 V", "13. Obr-acquisition raises an alert"],
             ]
         } },
+        { id: "TC-022", label: "TC-022", table: { 
+            testName: "TODO",
+            description: "TODO",
+            text: "TODO: does the test need to change when running on med-pc-sm-platfrom? (not really sure how anything works there)",
+            columns: ["Test Steps", "Expected Results"],
+           rows: [
+                ["1. Launch the system with a mock-stim core and a mock controller", "1. System manager logs phase Ready"],
+                // TODO do we need to use simulated data to cross check what it computes or not?
+                ["2. Verify ECoG acquisition and streaming according to the configuration", 
+                    "2. Obr-acquisition streams the raw ECoG data of the configurd channels in chunks of the configured size at the configured sampling rate and gain"],
+                ["3. Verify ECoG latency", "3. The computed latency based on the source time and the publish time should be below 50 ms on the target platforms defined in the SWAD"],
+                ["4. Simulate loss of raw ECoG data from connected implant", 
+                    "4. Obr-acquisition reports a fault after the configured timeout (default 15 s), system manager logs phase Error and corresponding audio, obr-acquisition disconnects its devices and searches for them again, system manager logs phase Connecting"],
+                ["5. Verify acquisition waits the configured settle time after a start", "5. After system manager logging the sending of start-acquisition, obr-acquisition's delivery of the first chunk is delayed by the settle time TODO how do we check this timing difference though?"],
+            ]
+        } },
     ] },
     { id: "node", label: "Node", fixed: true, items: [
         "obr-acquisition",
@@ -604,6 +620,10 @@ const ALLUVIAL = {
     { from: "TC-020", to: "med-unit" },
     { from: "TC-021", to: "med-docker" }, // TODO make sure this runs in docker
     { from: "TC-021", to: "med-unit" },
+    { from: "TC-022", to: "med-radxa" }, // has to be radxa for SW-ACQ-15
+    { from: "TC-022", to: "med-pc-sm-platfrom" }, // and/or this for SW-ACQ-15
+    { from: "TC-022", to: "med-unit" },
+
 
     // node -> low-level requirement
     { from: "obr-acquisition", to: "SW-ACQ-01" }, { from: "obr-acquisition", to: "SW-ACQ-02" },
@@ -918,9 +938,9 @@ const ALLUVIAL = {
     { from: "TC-018", to: "SW-AXN-04", verify: "full" }, // 
     { from: "TC-018", to: "SW-AXN-06", verify: "partly" }, // we detect whether it connects all nodes to the mesh, but the loss timing not assessed
     { from: "TC-018", to: "SW-AXN-07", verify: "partly" }, // 
-    { from: "TC-018", to: "SW-AXN-08", verify: "fully" }, // 
-    { from: "TC-018", to: "SW-ACQ-11", verify: "fully" }, // 
-    { from: "TC-018", to: "SW-ACQ-12", verify: "fully" }, // 
+    { from: "TC-018", to: "SW-AXN-08", verify: "full" }, // 
+    { from: "TC-018", to: "SW-ACQ-11", verify: "full" }, // 
+    { from: "TC-018", to: "SW-ACQ-12", verify: "full" }, // 
 
 
     { from: "TC-018", to: "SW-AXN-10", verify: "full" }, // 
@@ -954,6 +974,10 @@ const ALLUVIAL = {
     { from: "TC-021", to: "SW-ACQ-06", verify: "full" }, // 
     { from: "TC-021", to: "SW-ACQ-13", verify: "full" }, // 
 
+    { from: "TC-022", to: "SW-ACQ-09", verify: "full" }, // 
+    { from: "TC-022", to: "SW-ACQ-10", verify: "full" }, // 
+    { from: "TC-022", to: "SW-ACQ-14", verify: "full" }, // 
+    { from: "TC-022", to: "SW-ACQ-15", verify: "full" }, // 
 
     // 04 maybe also to positioning although we also need to test the reject
 
