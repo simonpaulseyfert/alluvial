@@ -396,6 +396,30 @@ const ALLUVIAL = {
                 ["8. Simulate a shutdown (resulting in a shutdown command to acquisition)", "8. Acquisition stops acquisition, disconnects every implant and every terminal before it returns"]
             ]
         } },
+        { id: "TC-021", label: "TC-021", table: { 
+            testName: "Positioning, Disconection, and Tests",
+            description: "Test acquisition behavior for positioning, disconnection events and throughput/latency test requests",
+            text: "TODO not really sure how to best test this in an automatic way. Potentially need to launch this with longer timeouts on phases too!",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Launch the system with a mock stim-core, a mock controller, with implant not yet able to connect",
+                    "1. System manager logs phase Connecting, table upload to mock stim-core succeeds"],
+                ["2. Send start-acquisition to obr-acquisition", "2. Obr-acquisition logs refusal of start-acquisition command"],
+                ["3. Connect implant and simulate power consumption < 25 mA", "3. System manager logs phase Positioning and obr-acquisition sends power consumption values at least every 500 ms"],
+                ["4. Send start-acquisition to obr-acquisition", "4. Obr-acquisition logs refusal of start-acquisition command"],
+                ["5. Simulate power consumption > 25 mA for > 5 s", "5. System manager logs success and phase Ready, obr-acquisition logs state idle followed by acquisition"],
+                ["6. Send stop-acquisition to obr-acquisition", "6. Obr-acquisition logs idle, system manager logs phase positioning and sending of start-positioning"],
+                ["7. Simulate power consumption < 25 mA and request obr-acquisition to run throughput and latency tests", 
+                    "7. Obr-acquisition returns results of throughput and latency tests, and sends power consumption values at least every 500 ms"],
+                ["8. Simulate power consumption > 25 mA for > 5 s", "8. System manager logs success and phase Ready, obr-acquisition logs state idle followed by acquisition"],
+                ["9. Request obr-acquisition to run throughput and latency tests", "9. Obr-acquisition refuses the request"],
+                ["10. Simulate terminal or implant disconnection", 
+                    "10. Obr-acquisition stops acquisition or positioning, reports the disconnection (system manager logs receipt of corresponding notification) and searches for implant again"],
+                ["11. Reconnect terminal/implant and simulate power consumption > 25 mA for > 5 s during Positioning", "11. System manager logs phase Ready"],
+                    ["12. Verify implant monitoring", "12. Obr acquisition reports supply voltage and current at least every 5 s and its temperature at least every 20 s"],
+                ["13. Simulate implant voltage below 3.05 V", "13. Obr-acquisition raises an alert"],
+            ]
+        } },
     ] },
     { id: "node", label: "Node", fixed: true, items: [
         "obr-acquisition",
@@ -578,6 +602,8 @@ const ALLUVIAL = {
     { from: "TC-019", to: "med-unit" },
     { from: "TC-020", to: "med-docker" }, // not sure docker is enough or can simulate all that we test TODO
     { from: "TC-020", to: "med-unit" },
+    { from: "TC-021", to: "med-docker" }, // TODO make sure this runs in docker
+    { from: "TC-021", to: "med-unit" },
 
     // node -> low-level requirement
     { from: "obr-acquisition", to: "SW-ACQ-01" }, { from: "obr-acquisition", to: "SW-ACQ-02" },
@@ -735,6 +761,7 @@ const ALLUVIAL = {
     { from: "TC-002a", to: "SW-OBR-07", verify: "partial" }, // test obr tells user state of system
     { from: "TC-002a", to: "SW-GSM-08", verify: "partial" }, // tests the state we expect during the test
     { from: "TC-002a", to: "SW-ACQ-13", verify: "partial" }, //  indirectly and only partly tests all ifs of when acq. goes into active or not
+    { from: "TC-002a", to: "SW-ACQ-04", verify: "partial" }, //  very partial
 
 
     // TODO decide between A and B
@@ -743,6 +770,7 @@ const ALLUVIAL = {
     { from: "TC-002b", to: "SW-OBR-07", verify: "partial" }, // test obr tells user state of system
     { from: "TC-002b", to: "SW-GSM-08", verify: "partial" }, // tests the state we expect during the test
     { from: "TC-002b", to: "SW-ACQ-13", verify: "partial" }, // indirectly and only partly tests all ifs of when acq. goes into active or not
+    { from: "TC-002b", to: "SW-ACQ-04", verify: "partial" }, //  very partial
 
 
     { from: "TC-003", to: "SW-GSM-23", verify: "full" },
@@ -920,9 +948,13 @@ const ALLUVIAL = {
     { from: "TC-020", to: "SW-OBR-11", verify: "partly" }, // 
     { from: "TC-020", to: "SW-OBR-13", verify: "partly" }, // 
 
+    { from: "TC-021", to: "SW-ACQ-03", verify: "full" }, // 
+    { from: "TC-021", to: "SW-ACQ-04", verify: "full" }, // 
+    { from: "TC-021", to: "SW-ACQ-05", verify: "full" }, // 
+    { from: "TC-021", to: "SW-ACQ-06", verify: "full" }, // 
+    { from: "TC-021", to: "SW-ACQ-13", verify: "full" }, // 
 
-    // add 11 to axon tests probably as full
-    // also check 10
+
     // 04 maybe also to positioning although we also need to test the reject
 
 ]
