@@ -69,21 +69,35 @@
   //   { id: "C1", label: "Shown name", text: "longer description", coverage: "full"|"partial"|"none"|"auto" }
   // id must be unique across the diagram (links use it). label defaults to id. text is optional.
   // coverage overrides auto from TC links (req/parent columns); omit or "auto" to derive from links.
+  // For parent (L2) requirements, coverage also rolls up from child L3 (req) links when no override is set.
   function computeTcCoverage(data, itemCol, tcColIdx) {
     const overrides = new Map();
     const tcLinks = new Map();
+    const parentChildren = new Map();
+    const reqColIdx = data.columns.findIndex(c => c.id === "req");
+    const parentColIdx = data.columns.findIndex(c => c.id === "parent");
     data.columns.forEach(c => c.items.forEach(it => {
       if (typeof it !== "object" || it.coverage == null) return;
       overrides.set(it.id, it.coverage);
     }));
     if (tcColIdx == null || tcColIdx < 0) return new Map();
     data.links.forEach(l => {
-      const fromTc = itemCol.get(l.from) === tcColIdx;
-      const toTc = itemCol.get(l.to) === tcColIdx;
-      if (!fromTc && !toTc) return;
-      const req = fromTc ? l.to : l.from;
-      if (!tcLinks.has(req)) tcLinks.set(req, []);
-      tcLinks.get(req).push(l);
+      const fc = itemCol.get(l.from);
+      const tc = itemCol.get(l.to);
+      if (fc === tcColIdx || tc === tcColIdx) {
+        const req = fc === tcColIdx ? l.to : l.from;
+        if (!tcLinks.has(req)) tcLinks.set(req, []);
+        tcLinks.get(req).push(l);
+      }
+      if (reqColIdx >= 0 && parentColIdx >= 0) {
+        if (fc === reqColIdx && tc === parentColIdx) {
+          if (!parentChildren.has(l.to)) parentChildren.set(l.to, []);
+          parentChildren.get(l.to).push(l.from);
+        } else if (fc === parentColIdx && tc === reqColIdx) {
+          if (!parentChildren.has(l.from)) parentChildren.set(l.from, []);
+          parentChildren.get(l.from).push(l.to);
+        }
+      }
     });
     function fromTcLinks(links) {
       if (!links.length) return undefined;
@@ -93,11 +107,11 @@
       }
       return anyFull ? "full" : "partial";
     }
-    const reqColIds = new Set(["req", "parent"]);
     const itemCoverage = new Map();
-    data.columns.forEach(c => {
-      if (!reqColIds.has(c.id)) return;
-      c.items.forEach(it => {
+    // Pass 1: L3 (req) coverage from direct TC links or explicit overrides
+    const reqCol = data.columns[reqColIdx];
+    if (reqCol) {
+      reqCol.items.forEach(it => {
         const id = typeof it === "string" ? it : it.id;
         const ov = overrides.get(id);
         if (ov === "full" || ov === "partial" || ov === "none") {
@@ -107,7 +121,41 @@
         const auto = fromTcLinks(tcLinks.get(id) || []);
         if (auto) itemCoverage.set(id, auto);
       });
-    });
+    }
+    // Pass 2: L2 (parent) coverage from direct TC links rolled up with child L3 coverage
+    const parentCol = data.columns[parentColIdx];
+    if (parentCol) {
+      parentCol.items.forEach(it => {
+        const id = typeof it === "string" ? it : it.id;
+        const ov = overrides.get(id);
+        if (ov === "full" || ov === "partial" || ov === "none") {
+          itemCoverage.set(id, ov);
+          return;
+        }
+        const direct = fromTcLinks(tcLinks.get(id) || []);
+        if (direct === "full") {
+          itemCoverage.set(id, "full");
+          return;
+        }
+        const children = parentChildren.get(id) || [];
+        if (children.length > 0) {
+          const allFull = children.every(cid => itemCoverage.get(cid) === "full");
+          if (allFull) {
+            itemCoverage.set(id, "full");
+            return;
+          }
+          const anyCovered = children.some(cid => {
+            const c = itemCoverage.get(cid);
+            return c === "full" || c === "partial";
+          });
+          if (anyCovered || direct === "partial") {
+            itemCoverage.set(id, "partial");
+            return;
+          }
+        }
+        if (direct) itemCoverage.set(id, direct);
+      });
+    }
     return itemCoverage;
   }
 
@@ -942,8 +990,8 @@
       const cov = model.itemCoverage.get(id);
       if (cov) {
         const covText = {
-          full: "Fully covered (\u2713) — at least one TC link is verify: full",
-          partial: "Partially covered ((\u2713)) — TC linked but no verify: full",
+          full: "Fully covered (\u2713) — verified by TC (verify: full) or all child L3 requirements covered",
+          partial: "Partially covered ((\u2713)) — partially verified by TC or child L3 requirements",
           none: "No test coverage marked"
         };
         appendLabeledBlock(panel, "Test coverage", covText[cov] || cov);

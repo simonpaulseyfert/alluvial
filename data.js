@@ -54,7 +54,7 @@ const ALLUVIAL = {
             columns: ["Test Steps", "Expected Results"],
             rows: [
                 ["1. Launch the system with a mock stim-core and a mock controller, and verify the system reaches Ready",
-                    "1. System manager logs phases Launching, Connecting, Positioning, and Ready and corresponding audio announcements"],
+                    "1. System manager logs phases Launching, Connecting, Positioning, and Ready with corresponding audio cues"],
                 ["2. Simulate a long press (electrically or mechanically) and verify the system reaches Active",
                     "2. System manager logs a long press, phase Countdown, and phase Active"],
                 ["3. Send SIGKILL to the system manager",
@@ -73,7 +73,7 @@ const ALLUVIAL = {
                 ["1. Launch the system with a mock stim-core, a mock controller, and a predefined power consumption sequence for obr-acquisition",
                     "1. System launches and system manager logs phase Connecting"],
                 ["2. Verify the system enters Positioning automatically",
-                    "2. System manager logs all connected events with corresponding audios and obr-acquisition logs receipt of the start-positioning command"],
+                    "2. System manager logs all connected events with corresponding audio cues and obr-acquisition logs receipt of the start-positioning command"],
                 ["3. Verify tables are uploaded to mock stim-core",
                     "3. System manager logs upload succeeded"],
                 ["4. Verify the power consumption values",
@@ -81,24 +81,24 @@ const ALLUVIAL = {
                 ["5. Verify the system enters phase Ready automatically once average power consumption exceeds 25 mA for 5 s",
                     "5. Acquisition logs receipt of stop-positioning and start-acquisition after current > 25 mA for 5 s; system manager logs phase Ready"],
                 ["6. Simulate a WiCap loss",
-                    "6. System manager logs WiCap lost and corresponding audio"],
+                    "6. System manager logs WiCap lost and corresponding audio cue"],
                 ["7. Verify steps 2 to 5 are automatically executed again",
                     "7. The same log sequence defined in steps 2 to 5"]
             ]
         } },
         { id: "TC-003", label: "TC-003", table: {
-            testName: "Test Battery Handling",
+            testName: "Battery Handling",
             description: "Test battery telemetry, state-of-charge estimation, and low-battery shutdown from Active",
             columns: ["Test Steps", "Expected Results"],
             rows: [
                 ["1. Launch the system with a mock stim-core, a mock controller, an observer node subscribing to system manager publications, and a mock I2C backend with a predefined battery voltage sequence",
                     "1. System manager logs phase Ready"],
-                ["2. Verify the system manager publishes battery values according to the predefined sequence, plus CPU load, memory use, disk use, and temperature at the configured telemetry interval (match SW-GSM-10/11: 5 s or updated 10 s)",
+                ["2. Verify the system manager publishes battery values according to the predefined sequence, plus CPU load, memory use, disk use, and temperature at the configured telemetry interval (5 s, or 10 s if updated)",
                     "2. Observer node receives battery values matching the predefined sequence, CPU load, memory use, disk use, and temperature within the configured interval"],
-                ["3. Simulate a long press to enter Active",
+                ["3. Simulate a long press (electrically or mechanically) and verify the system reaches Active",
                     "3. System manager logs a long press, phase Countdown, and phase Active"],
                 ["4. Simulate battery state of charge falling below 5% and verify Standby and shutdown",
-                    "4. System manager logs low-battery audio announcement, mock stim-core logs receipt of the Standby command, and system manager initiates shutdown"]
+                    "4. System manager logs the low-battery audio cue, mock stim-core logs receipt of the Standby command, and system manager initiates shutdown"]
             ]
         } },
         { id: "TC-004", label: "TC-004", table: {
@@ -106,16 +106,18 @@ const ALLUVIAL = {
             description: "Test system behavior during user-initiated shutdown",
             columns: ["Test Steps", "Expected Results"],
             rows: [
-                ["1. Precondition: Launch the system with a mock stim-core and a mock controller, and enter phase Active",
-                    "1. System manager logs phase Active"],
-                ["2. Simulate a 2 s shutdown button press (electrically or mechanically)",
-                    "2. System manager logs shutdown-request and corresponding audio"],
-                ["3. Verify mock stim-core receives the Standby (since Active) or stop command",
-                    "3. Mock stim-core logs receipt of the Standby or stop command"],
-                ["4. After the system has shut down, reboot",
-                    "4. System manager logs phase Ready"],
-                ["5. Verify each module exited within 30 s",
-                    "5. Timing difference (from previous-session journald logs) between shutdown command and each module exiting is < 30 s"]
+                ["1. Launch the system with a mock stim-core and a mock controller",
+                    "1. System manager logs phase Ready"],
+                ["2. Simulate a long press (electrically or mechanically) and verify the system reaches Active",
+                    "2. System manager logs a long press, phase Countdown, and phase Active"],
+                ["3. Simulate a 2 s shutdown button press (electrically or mechanically)",
+                    "3. System manager logs shutdown-request and corresponding audio cue"],
+                ["4. Verify mock stim-core receives the Standby (since Active) or stop command",
+                    "4. Mock stim-core logs receipt of the Standby or stop command"],
+                ["5. After the system has shut down, reboot",
+                    "5. System manager logs phase Ready"],
+                ["6. Verify each module exited within 30 s",
+                    "6. Timing difference (from previous-session journald logs) between shutdown command and each module exiting is < 30 s"]
             ]
         } },
         { id: "TC-005", label: "TC-005", table: {
@@ -124,11 +126,11 @@ const ALLUVIAL = {
             columns: ["Test Steps", "Expected Results"],
             rows: [
                 ["1. Launch the system with a mock stim-core, a mock controller, and an invalid (non-Standby) safe-state",
-                    "1. System manager refuses to start and logs session refused, phase Error, alert audio, and reason"],
-                ["2. Launch the system with representative invalid configuration values (e.g., out-of-range numeric parameter, missing required field)",
-                    "2. System manager refuses to start and logs session refused, phase Error, alert audio, and reason"],
-                ["3. Launch the system with a missing or unreadable configured audio file",
-                    "3. System manager refuses to start and logs session refused, phase Error, alert audio, and reason"]
+                    "1. System manager refuses to start and logs session refused, phase Error, alert audio cue, and reason"],
+                ["2. Launch the system with a mock stim-core, a mock controller, and representative invalid configuration values (e.g., out-of-range numeric parameter, missing required field)",
+                    "2. System manager refuses to start and logs session refused, phase Error, alert audio cue, and reason"],
+                ["3. Launch the system with a mock stim-core, a mock controller, and a missing or unreadable configured audio file",
+                    "3. System manager refuses to start and logs session refused, phase Error, alert audio cue, and reason"]
             ]
         } },
         { id: "TC-006", label: "TC-006", table: {
@@ -141,11 +143,11 @@ const ALLUVIAL = {
                 ["2. Simulate a long press",
                     "2. System manager logs a long press"],
                 ["3. Verify the system enters phase Countdown and audio starts playing",
-                    "3. System manager logs phase Countdown and spoken audio"],
+                    "3. System manager logs phase Countdown and the countdown audio cue"],
                 ["4. Simulate a long press during phase Countdown",
                     "4. System manager logs a long press"],
                 ["5. Verify the system aborts Countdown and returns to Ready",
-                    "5. System manager logs Countdown aborted, the aborted cue, followed by phase and cue Ready"],
+                    "5. System manager logs Countdown aborted, the aborted audio cue, followed by phase Ready and its audio cue"],
                 ["6. Repeat steps 2 to 5 using a single press and a double press to cancel",
                     "6. The same abort log sequence defined in steps 2 to 5"],
                 ["7. Simulate a long press and let the countdown finish without interruption",
@@ -154,27 +156,27 @@ const ALLUVIAL = {
         } },
         { id: "TC-007", label: "TC-007", table: {
             testName: "State Machine",
-            description: "Test state machine transitions, DecoderEval threshold audio, and lease-less Standby stop",
+            description: "Test state machine transitions, DecoderEval threshold audio cues, and lease-less Standby stop",
             columns: ["Test Steps", "Expected Results"],
             rows: [
                 ["1. Launch the system with a mock stim-core, a mock controller, and a mock decoder with a predefined prediction sequence (including a 2-sample > 80% burst and a 3-sample > 80% burst)",
                     "1. System manager logs phase Ready"],
                 ["2. Simulate a double press (electrically or mechanically) and verify the press is ignored",
-                    "2. System manager logs double press, plays the ignored cue, and stays in phase Ready"],
-                ["3. Simulate a single press and verify phase DecoderEval with thresholded class audio",
-                    "3. System manager logs single press, phase DecoderEval, plays no class cue for the 2-sample burst, and plays the class audio cue for the 3-consecutive-sample > 80% burst"],
+                    "2. System manager logs double press, plays the ignored audio cue, and stays in phase Ready"],
+                ["3. Simulate a single press and verify phase DecoderEval with thresholded class audio cues",
+                    "3. System manager logs single press, phase DecoderEval, plays no class audio cue for the 2-sample burst, and plays the class audio cue for the 3-consecutive-sample > 80% burst"],
                 ["4. Simulate a double press, verify the press is ignored, and phase stays DecoderEval with predictions continuing",
-                    "4. System manager logs double press, plays the ignored cue, remains in phase DecoderEval, and continues playing thresholded class cues"],
+                    "4. System manager logs double press, plays the ignored audio cue, remains in phase DecoderEval, and continues playing thresholded class audio cues"],
                 ["5. Simulate a single press",
                     "5. System manager logs single press and phase Ready"],
                 ["6. Simulate a single press and verify phase DecoderEval",
-                    "6. System manager logs single press, phase DecoderEval, and sounds according to predictions"],
+                    "6. System manager logs single press, phase DecoderEval, and thresholded class audio cues"],
                 ["7. Simulate a long press and verify phase change to Active via Countdown",
                     "7. System manager logs a long press, phase Countdown, and phase Active"],
                 ["8. Simulate system manager losing the stim-core lease",
                     "8. System manager logs lease lost"],
                 ["9. Simulate any press and verify Standby is sent without lease within 2 s",
-                    "9. System manager logs the press, mock stim-core logs receipt of the Standby command within 2 s, and system manager logs phase Standby with corresponding audio"],
+                    "9. System manager logs the press, mock stim-core logs receipt of the Standby command within 2 s, and system manager logs phase Standby with corresponding audio cue"],
                 ["10. Verify the phase does not automatically resume Active",
                     "10. System manager remains in Standby and does not log phase Active"]
             ]
@@ -189,15 +191,15 @@ const ALLUVIAL = {
                 ["2. Simulate a long press and verify phase change",
                     "2. System manager logs a long press, phase Countdown, and phase Active"],
                 ["3. Simulate any press and verify the phase becomes Standby",
-                    "3. System manager logs the corresponding press and phase Standby with corresponding audio"],
+                    "3. System manager logs the corresponding press and phase Standby with corresponding audio cue"],
                 ["4. Simulate a long press with a failed start condition (e.g., module not ready)",
-                    "4. System manager logs a long press, plays the NotSent cue, and stays in phase Standby"],
+                    "4. System manager logs a long press, plays the NotSent audio cue, and stays in phase Standby"],
                 ["5. Repeat step 4 without a device lease for mock stim-core and with an incorrectly set controller (full start table covered in unit tests)",
-                    "5. System manager logs a long press, plays the NotSent cue, and stays in phase Standby"],
+                    "5. System manager logs a long press, plays the NotSent audio cue, and stays in phase Standby"],
                 ["6. Simulate a single press and verify the press is ignored",
-                    "6. System manager logs single press and ignored cue"],
+                    "6. System manager logs single press and the ignored audio cue"],
                 ["7. Simulate a double press and verify phase change to Ready",
-                    "7. System manager logs double press and phase Ready with corresponding audio"],
+                    "7. System manager logs double press and phase Ready with corresponding audio cue"],
                 ["8. Verify the phase is never Active between steps 3 and 7",
                     "8. System manager does not log phase Active between steps 3 and 7"]
             ]
@@ -209,14 +211,14 @@ const ALLUVIAL = {
             rows: [
                 ["1. Launch the system with a mock stim-core and a mock controller",
                     "1. System manager logs phase Ready"],
-                ["2. Simulate a long press and verify phase change",
+                ["2. Simulate a long press (electrically or mechanically) and verify phase change",
                     "2. System manager logs a long press, phase Countdown, and phase Active"],
                 ["3. Simulate free space on SD card falling below 512 MiB",
                     "3. Archiver closes the recording session cleanly and reports a fault naming the cause; system manager logs receipt of the fault"],
                 ["4. Verify stimulation stays Active and archiver loss is announced",
-                    "4. System manager remains in phase Active, mock stim-core receives no Standby command, and system manager logs archiver-loss audio"],
+                    "4. System manager remains in phase Active, mock stim-core receives no Standby command, and system manager logs the archiver-loss audio cue"],
                 ["5. Simulate a system restart and verify archiver loss announcement at startup",
-                    "5. System manager logs archiver-loss audio announcement before phase Ready"]
+                    "5. System manager logs the archiver-loss audio cue before phase Ready"]
             ]
         } },
         { id: "TC-010", label: "TC-010", table: {
@@ -225,9 +227,9 @@ const ALLUVIAL = {
             columns: ["Test Steps", "Expected Results"],
             rows: [
                 ["1. Launch the system with a mock stim-core, a mock controller, and representative invalid archiver configs (e.g., non-writable root path, negative free-space limit)",
-                    "1. Archiver refuses to start and reports the fault; system manager logs phase Error and the error cue"],
+                    "1. Archiver refuses to start and reports the fault; system manager logs phase Error and the error audio cue"],
                 ["2. Launch the system with a mock stim-core, a mock controller, and less than 2 GiB of free space",
-                    "2. Archiver refuses to start recording and logs a fault naming the free-space cause; system manager logs phase Error and the error cue"]
+                    "2. Archiver refuses to start recording and logs a fault naming the free-space cause; system manager logs phase Error and the error audio cue"]
             ]
         } },
         { id: "TC-011", label: "TC-011", table: {
@@ -240,7 +242,7 @@ const ALLUVIAL = {
                 ["2. Reduce the programmable power supply to 0 V",
                     "2. Gateway powers off immediately"],
                 ["3. Restore the programmable power supply to 3.7 V",
-                    "3. System manager logs abnormal-shutdown announcement, then phase Ready"],
+                    "3. System manager logs the abnormal-shutdown audio cue, then phase Ready"],
                 ["4. Open the pre-cut session archive offline and check data loss and readability",
                     "4. All recorded data prior to the cutoff parses cleanly offline, and timing difference between the last archiver record and the last live journald log is < 5 s"]
             ]
@@ -257,7 +259,7 @@ const ALLUVIAL = {
                 ["3. Simulate system manager losing the stim-core lease",
                     "3. System manager logs lease lost"],
                 ["4. Simulate acquisition sending a fault to system manager",
-                    "4. System manager logs receipt of fault and error cue"],
+                    "4. System manager logs receipt of fault and the error audio cue"],
                 ["5. Verify mock stim-core receives Standby within 500 ms of fault injection",
                     "5. Mock stim-core logs receipt of the Standby command within 500 ms of fault injection"],
                 ["6. Simulate acquisition sending fault cleared to system manager",
@@ -275,12 +277,12 @@ const ALLUVIAL = {
                     "1. System manager logs phase Error, refuses to operate, and triggers any independent non-audio fallback indicator if configured"],
                 ["2. Launch the system with a mock stim-core, a mock controller, and functional audio",
                     "2. System manager logs phase Ready"],
-                ["3. Simulate a long press and verify phase change",
+                ["3. Simulate a long press (electrically or mechanically) and verify phase change",
                     "3. System manager logs a long press, phase Countdown, and phase Active"],
                 ["4. Inject an audio playback failure while in Active",
                     "4. Mock stim-core logs receipt of Standby and system manager logs phase Error"],
                 ["5. Simulate button presses and verify no state/phase change",
-                    "5. System manager logs no phase changes; fallback alert/shutdown is logged after 10 s"],
+                    "5. System manager logs no phase changes; fallback alert and shutdown are logged after 10 s"],
                 ["6. Repeat steps 2 to 4, clearing the audio fault within < 10 s",
                     "6. System manager transitions to phase Standby after clearing the fault"],
                 ["7. Verify the phase does not become Active after the audio fault injection",
@@ -297,7 +299,7 @@ const ALLUVIAL = {
                 ["2. Simulate a long press and verify phase change",
                     "2. System manager logs a long press, phase Countdown, and phase Active"],
                 ["3. Simulate any press while mock stim-core refuses Standby",
-                    "3. Mock stim-core logs 5 Standby commands (~1 s apart); system manager logs the press, alert cue, and initiates gateway shutdown after 5 failed attempts"]
+                    "3. Mock stim-core logs 5 Standby commands (~1 s apart); system manager logs the press, the alert audio cue, and initiates gateway shutdown after 5 failed attempts"]
             ]
         } },
         { id: "TC-015", label: "TC-015", table: {
@@ -321,19 +323,19 @@ const ALLUVIAL = {
                     "7. Session is saved to its own UTC-named directory under the configured root with its config record, and the UTC start time matches the host log within 1 s"],
                 ["8. Verify message timing and metadata",
                     "8. Each message is recorded with log time and publish time at 1 ns resolution; array messages include sequence number, source time, and index labels; stop/start recording gap is visible"],
-                ["9. Inject a skipped sequence number / dropped record in the predefined stream and verify archive visibility",
-                    "9. Archive explicitly flags the missing record as a sequence gap or dropped record (SW-ARC-02)"]
+                ["9. Inject a skipped sequence number or dropped record in the predefined stream and verify archive visibility",
+                    "9. Archive explicitly flags the missing record as a sequence gap or dropped record"]
             ]
         } },
         { id: "TC-016", label: "TC-016", table: {
             testName: "System Manager Startup",
-            description: "Test audio device initialization and startup sound timing on Radxa",
+            description: "Test audio device initialization and startup audio cue timing on Radxa",
             columns: ["Test Steps", "Expected Results"],
             rows: [
                 ["1. Boot Radxa with a mock stim-core and a mock controller, collecting journald logs since boot",
                     "1. System manager logs phase Ready"],
-                ["2. Verify startup sound plays within 30 s using monotonic boot timestamps (immune to NTP jumps)",
-                    "2. Monotonic timestamp difference from systemd system start to system manager startup sound log is <= 30 s"]
+                ["2. Verify the startup audio cue plays within 30 s using monotonic boot timestamps (immune to NTP jumps)",
+                    "2. Monotonic timestamp difference from systemd system start to system manager logging the startup audio cue is <= 30 s"]
             ]
         } },
         { id: "TC-017", label: "TC-017", table: {
@@ -410,15 +412,15 @@ const ALLUVIAL = {
             rows: [
                 ["1. Launch obr-acquisition standalone with a mock backend (predefined ECoG), configured terminal, and several calibration files where only one matches the implant RFID",
                     "1. Terminal and implant connect, matching calibration file is uploaded, and each connection is reported"],
-                ["2. Repeat step 1 simulating the terminal not being found",
+                ["2. Launch obr-acquisition standalone simulating the terminal not being found",
                     "2. Acquisition scans for the terminal at least every 500 ms and reports a fault after the configured connection timeout"],
-                ["3. Repeat step 1 with (a) implant absent > 5 s then found by RFID, and (b) transient RF errors injected on connect (fail 4x then succeed, and fail 5x)",
+                ["3. Launch obr-acquisition standalone with (a) implant absent > 5 s then found by RFID, and (b) transient RF errors injected on connect (fail 4x then succeed, and fail 5x)",
                     "3. After 5 s acquisition connects by RFID; transient RF errors retry up to 5 attempts total (succeeding if recovered <= 5, faulting after 5)"],
-                ["4. Repeat step 1 with only non-matching calibration files",
+                ["4. Launch obr-acquisition standalone with only non-matching calibration files",
                     "4. Implant connects without calibration and reports that no calibration file matched"],
-                ["5. Repeat step 1 with representative out-of-range settings (e.g., unsupported sampling rate, invalid gain)",
+                ["5. Launch obr-acquisition standalone with representative out-of-range settings (e.g., unsupported sampling rate, invalid gain)",
                     "5. Acquisition refuses to start"],
-                ["6. Launch as in step 1 and command start-acquisition with recording enabled",
+                ["6. Launch obr-acquisition standalone as in step 1 and command start-acquisition with recording enabled",
                     "6. Acquisition enters acquiring state and streams ECoG"],
                 ["7. Verify recorded output files",
                     "7. Predefined ECoG data is saved in both SMR and RAW formats"],
@@ -431,18 +433,18 @@ const ALLUVIAL = {
             description: "Test standalone obr-acquisition positioning, command gating, link tests, disconnection recovery, and implant telemetry",
             columns: ["Test Steps", "Expected Results"],
             rows: [
-                ["1. Launch obr-acquisition standalone with mock backend where implant is not yet able to connect",
+                ["1. Launch obr-acquisition standalone with a mock backend where the implant is not yet able to connect",
                     "1. Acquisition reports scanning/connecting state"],
-                ["2. Send start-acquisition and throughput/latency link-test requests while implant is disconnected",
+                ["2. Send start-acquisition and throughput/latency link-test requests while the implant is disconnected",
                     "2. Obr-acquisition refuses both start-acquisition and link-test requests"],
-                ["3. Connect implant and request positioning with simulated power consumption < 25 mA",
+                ["3. Connect implant and request start-positioning with simulated power consumption < 25 mA",
                     "3. Obr-acquisition enters positioning and reports power consumption at least every 500 ms"],
                 ["4. Send start-acquisition while positioning is active",
                     "4. Obr-acquisition refuses the start-acquisition command"],
-                ["5. Stop positioning and send start-acquisition",
+                ["5. Send stop-positioning and then start-acquisition",
                     "5. Obr-acquisition transitions through idle to acquiring"],
                 ["6. Send start-positioning and link-test requests while acquiring",
-                    "6. Obr-acquisition refuses both start-positioning (SW-ACQ-04) and link-test (SW-ACQ-05) requests"],
+                    "6. Obr-acquisition refuses both start-positioning and link-test requests"],
                 ["7. Send stop-acquisition, then request throughput and latency tests while connected and idle/positioning",
                     "7. Obr-acquisition transitions to idle and returns throughput and latency test results"],
                 ["8. Resume acquisition, then simulate terminal or implant disconnection",
@@ -458,31 +460,117 @@ const ALLUVIAL = {
             description: "Test standalone obr-acquisition ECoG header, chunk labels, content/gain, latency, settle time, and data timeout on Radxa and PC platforms",
             columns: ["Test Steps", "Expected Results"],
             rows: [
-                ["1. Launch obr-acquisition standalone with a mock backend streaming a synthetic channel ramp and a test subscriber (run on both Radxa and PC SM platform)",
-                    "1. Acquisition connects and starts acquiring on command"],
+                ["1. Launch obr-acquisition standalone with a mock backend streaming a synthetic channel ramp and a test subscriber (run on both Radxa and PC platform)",
+                    "1. Acquisition connects and starts acquiring on start-acquisition command"],
                 ["2. Verify stream header, chunk labels, and raw ECoG content according to configuration",
                     "2. Subscriber receives the stream header (channel names, sampling rate, samples per chunk) before chunk 0; each chunk carries segment number and first-sample index; streamed values match configured channels, chunk size, rate, and gain"],
                 ["3. Verify ECoG delivery latency on each target platform",
-                    "3. Computed latency (publish_time - source_time) is < 50 ms on both Radxa and PC SM platforms"],
+                    "3. Computed latency (publish time minus source time) is < 50 ms on both Radxa and PC platforms"],
                 ["4. Verify settle time delay after start-acquisition",
-                    "4. Timing difference (first_chunk.publish_time - start_acquisition_ack_time) is >= configured settle time"],
+                    "4. Timing difference between start-acquisition acknowledgement and first chunk publish time is >= configured settle time"],
                 ["5. Simulate loss of raw ECoG data from the connected implant",
                     "5. Obr-acquisition reports a fault after the configured data timeout (default 15 s), disconnects its devices, and searches for them again"]
             ]
         } },
         { id: "TC-023", label: "TC-023", table: {
-            testName: "Decoder Startup, Config & Streaming",
+            testName: "Decoder Startup, Config, and Streaming",
             description: "Test standalone obr-decoder model/config loading, class-name headers, framing, labels, and inference latency",
             columns: ["Test Steps", "Expected Results"],
             rows: [
                 ["1. Launch obr-decoder standalone with a missing configuration file or missing tflite model",
-                    "1. Obr-decoder refuses to start and reports an error (SW-DEC-06)"],
+                    "1. Obr-decoder refuses to start and reports an error"],
                 ["2. Launch obr-decoder standalone with a valid tflite model and a configuration file without class names",
                     "2. Obr-decoder starts and publishes prediction values in the class order of the model"],
                 ["3. Launch obr-decoder standalone with a valid tflite model and a configuration file containing class names",
                     "3. Obr-decoder announces the configured class names in the prediction stream header and publishes predictions in model class order"],
-                ["4. Stream synthetic ECoG chunks to obr-decoder and inspect prediction frames, labels, and latency (run on Radxa for SW-DEC-05)",
-                    "4. Decoder buffers up to 5000 samples into model-sized frames, tags each prediction with the segment and last-sample index of its source frame, and publishes within 50 ms of model return"]
+                ["4. Stream synthetic ECoG chunks with known non-zero segment numbers and sample indices to obr-decoder and inspect frames, labels, and latency (run on Radxa and PC platform)",
+                    "4. Decoder buffers up to 5000 samples into model-sized frames, tags each prediction with the exact segment and last-sample index of its source frame, and publishes within 50 ms of model return on each target platform"]
+            ]
+        } },
+        { id: "TC-024", label: "TC-024", table: {
+            testName: "Decoder Safety Guards",
+            description: "Test standalone obr-decoder forced idle, ECoG validity rejection, discontinuity reset, output bounds, and stale prediction drop",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Launch obr-decoder standalone with valid synthetic ECoG, send stop_decoding, resume, and then pause ECoG input for > 250 ms before resuming",
+                    "1. On both stop_decoding and the > 250 ms input deadline, decoder publishes one forced idle prediction and no further predictions until valid frames resume"],
+                ["2. Inject non-finite (NaN/Inf), saturated, and flat/disconnected ECoG samples into the stream",
+                    "2. Decoder publishes no predictions for invalid frames, stops decoding, and emits one forced idle prediction"],
+                ["3. Inject a break in segment number or sample index followed by valid ECoG chunks",
+                    "3. Decoder resets model state and publishes no predictions until configured warm-up frames complete"],
+                ["4. Launch obr-decoder standalone with a test model producing NaN or out-of-range outputs",
+                    "4. Decoder suppresses invalid outputs and publishes no non-finite or out-of-range predictions"],
+                ["5. Stream ECoG chunks with progressively increasing source-time age crossing the 500 ms threshold",
+                    "5. Decoder publishes predictions while prediction age (publish time minus source time) is <= 500 ms and discards predictions once age exceeds 500 ms"]
+            ]
+        } },
+        { id: "TC-025", label: "TC-025", table: {
+            testName: "Model and Configuration Identity",
+            description: "Test that OBR verifies model and configuration identity for the intended user before decoding",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Launch the gateway configuration with matching user identity across the decoding model metadata, OBR configuration, and activity bundle",
+                    "1. Startup validation passes and system manager logs phase Ready"],
+                ["2. Launch the gateway configuration with a mismatched model or configuration identity (e.g., another user's model or swapped bundle)",
+                    "2. Startup validation fails; system refuses to decode and reports an identity mismatch error"]
+            ]
+        } },
+        { id: "TC-026", label: "TC-026", table: {
+            testName: "Gateway Pipeline Latency, Loopback Isolation, and Startup Gating",
+            description: "Test loopback-only gateway operation, ECoG-to-prediction pipeline latency under archiving, and startup when stim-core is already in Standby",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Boot Radxa with all non-loopback network interfaces disabled and run obr-acquisition, axon, obr-decoder, obr-archiver, and system manager with mock stim-core idle",
+                    "1. All OBR modules connect over loopback, system manager logs phase Ready, and ECoG and predictions stream without any external network interface"],
+                ["2. Measure end-to-end OBR pipeline latency from mock ECoG chunk receipt (source time) to published prediction on Axon while obr-archiver is recording",
+                    "2. End-to-end ECoG-to-prediction latency stays within OBR's 200 ms sum budget and below the 500 ms maximum prediction age"],
+                ["3. Launch OBR while mock stim-core already reports Standby at boot",
+                    "3. System manager reaches Standby/Ready and sends no command to begin stimulation modulation automatically"]
+            ]
+        } },
+        { id: "TC-027", label: "TC-027", table: {
+            testName: "PC System Manager Smoke Suite",
+            description: "Test desktop obr-pc-system-manager startup validation, GDP TCP server, notification forwarding, subprocess crash recovery, critical errors, and shutdown",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Launch obr-pc-system-manager with an occupied server port or invalid config, and repeat with a non-writable output directory",
+                    "1. Obr-pc-system-manager refuses to start in both cases"],
+                ["2. Launch obr-pc-system-manager with a valid config, connect a mock GDP TCP client, register valid and invalid endpoint IDs, and send unroutable and malformed messages",
+                    "2. Creates YYYYMMDD_HHMMSS session directory, launches configured subprocesses, accepts valid endpoint registration, rejects invalid ID, replies NACK to unroutable message, and logs/discards malformed message"],
+                ["3. Request health status from GDP and stream module notifications",
+                    "3. Health status reports latest subprocess states and notifications forward to GDP within 50 ms"],
+                ["4. Kill a subprocess with a recoverable exit code 4 times, then inject a critical error and send an operational command from GDP",
+                    "4. Notifies GDP, logs exit codes, restarts subprocess up to 3 times; broadcasts critical error within 5 s and rejects subsequent operational commands"],
+                ["5. Send a GDP shutdown request and inspect the session directory",
+                    "5. Every desktop module exits within 30 s, obr-pc-system-manager exits cleanly, and the session directory contains subprocess logs and a copy of the active config"]
+            ]
+        } },
+        { id: "TC-028", label: "TC-028", table: {
+            testName: "ABSD Manager Smoke Suite",
+            description: "Test desktop obr-absd-manager launch checks, process restart policy, FieldTrip ECoG bridging, cue/training relay, TCP health check, and stale prediction filtering",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Launch obr-absd-manager with invalid scenario, model, or executable paths, then launch with a valid mock ABSD executable",
+                    "1. Refuses start when any path check fails; valid start launches mock ABSD with SWDS parameters and reports ABSD version, scenario, and model path on request"],
+                ["2. Terminate mock ABSD before its first prediction, then terminate it again after it has emitted a prediction",
+                    "2. Automatically relaunches ABSD when it exits before the first prediction; treats post-prediction exit as final until the next start command"],
+                ["3. Stream ECoG through the FieldTrip buffer server with a > 1 s gap, and send cue/training commands while ABSD is connected and while disconnected",
+                    "3. Serves ECoG to ABSD, writes backup frames during the > 1 s gap, relays operator commands while connected, and rejects them when disconnected"],
+                ["4. Emit fresh predictions and > 500 ms stale predictions from mock ABSD, then drop the ABSD TCP interface and wait 15 s",
+                    "4. Publishes ordered class names first, forwards fresh predictions within 50 ms, discards stale (> 500 ms) predictions, detects TCP loss within 15 s, and terminates ABSD on stop/shutdown"]
+            ]
+        } },
+        { id: "TC-029", label: "TC-029", table: {
+            testName: "Package Install and Dual-Configuration Parity",
+            description: "Test single deployable package installation, per-module OS process contract, and shared obr-acquisition across Gateway and Desktop",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Install the single OBR deployable package onto a clean target OS image defined in the SWAD",
+                    "1. Package installs cleanly with all OBR modules and runtime dependencies included"],
+                ["2. Launch the gateway configuration on Radxa and inspect running processes and module status",
+                    "2. Each OBR module runs as its own OS process, monitored by system manager, and answers status and module-contract commands"],
+                ["3. Launch the desktop configuration on the PC platform using the same installed package",
+                    "3. Desktop configuration acquires ECoG and serves GDP/ABSD using the identical obr-acquisition module"]
             ]
         } },
     ] },
@@ -634,21 +722,14 @@ const ALLUVIAL = {
     { from: "TC-005", to: "med-docker" },
     { from: "TC-005", to: "med-unit" },
     { from: "TC-006", to: "med-docker" },
-    { from: "TC-007", to: "med-unit" },
     { from: "TC-007", to: "med-radxa" },
-    { from: "TC-008", to: "med-unit" },
     { from: "TC-008", to: "med-docker" },
-    { from: "TC-009", to: "med-unit" },
     { from: "TC-009", to: "med-radxa" },
-    { from: "TC-010", to: "med-unit" },
     { from: "TC-010", to: "med-docker" },
     { from: "TC-011", to: "med-pps" },
     { from: "TC-011", to: "med-radxa" },
     { from: "TC-012", to: "med-docker" },
-    { from: "TC-012", to: "med-unit" },
-    { from: "TC-013", to: "med-unit" },
     { from: "TC-013", to: "med-radxa" }, // docker can't reach audio sink cleanly
-    { from: "TC-014", to: "med-unit" },
     { from: "TC-014", to: "med-docker" },
     { from: "TC-015", to: "med-docker" }, // standalone archiver
     { from: "TC-016", to: "med-radxa" }, // timing tested on target device
@@ -661,6 +742,14 @@ const ALLUVIAL = {
     { from: "TC-022", to: "med-pc-sm-platform" }, // standalone obr-acquisition; SW-ACQ-15
     { from: "TC-023", to: "med-docker" }, // standalone obr-decoder
     { from: "TC-023", to: "med-radxa" }, // SW-DEC-05 inference latency on target platform
+    { from: "TC-023", to: "med-pc-sm-platform" }, // SW-DEC-05 inference latency on target platform
+    { from: "TC-024", to: "med-docker" }, // standalone obr-decoder safety guards
+    { from: "TC-025", to: "med-docker" }, // model & configuration identity check
+    { from: "TC-026", to: "med-radxa" }, // loopback isolation, pipeline latency, startup Standby
+    { from: "TC-027", to: "med-pc-sm-platform" }, // desktop obr-pc-system-manager smoke suite
+    { from: "TC-028", to: "med-pc-sm-platform" }, // desktop obr-absd-manager smoke suite
+    { from: "TC-029", to: "med-radxa" }, // package install & process contract on Radxa
+    { from: "TC-029", to: "med-pc-sm-platform" }, // shared acquisition parity on PC platform
 
     // node -> low-level requirement
     { from: "obr-acquisition", to: "SW-ACQ-01" }, { from: "obr-acquisition", to: "SW-ACQ-02" },
@@ -974,5 +1063,46 @@ const ALLUVIAL = {
     { from: "TC-023", to: "SW-DEC-03", verify: "full" },
     { from: "TC-023", to: "SW-DEC-05", verify: "full" },
     { from: "TC-023", to: "SW-DEC-06", verify: "full" },
+
+    { from: "TC-024", to: "SW-DEC-04", verify: "full" },
+    { from: "TC-024", to: "SW-DEC-07", verify: "full" },
+    { from: "TC-024", to: "SW-DEC-08", verify: "full" },
+    { from: "TC-024", to: "SW-DEC-09", verify: "full" },
+    { from: "TC-024", to: "SW-DEC-10", verify: "full" },
+    { from: "TC-024", to: "SW-OBR-03", verify: "full" },
+    { from: "TC-024", to: "SW-OBR-05", verify: "full" },
+
+    { from: "TC-025", to: "SW-OBR-04", verify: "full" },
+
+    { from: "TC-026", to: "SW-OBR-16", verify: "full" },
+    { from: "TC-026", to: "SW-GSM-21", verify: "full" },
+    { from: "TC-026", to: "SW-OBR-05", verify: "partial" },
+
+    { from: "TC-027", to: "SW-PSM-01", verify: "full" },
+    { from: "TC-027", to: "SW-PSM-02", verify: "full" },
+    { from: "TC-027", to: "SW-PSM-03", verify: "full" },
+    { from: "TC-027", to: "SW-PSM-04", verify: "full" },
+    { from: "TC-027", to: "SW-PSM-05", verify: "full" },
+    { from: "TC-027", to: "SW-PSM-06", verify: "full" },
+    { from: "TC-027", to: "SW-PSM-07", verify: "full" },
+    { from: "TC-027", to: "SW-PSM-08", verify: "full" },
+    { from: "TC-027", to: "SW-PSM-09", verify: "full" },
+    { from: "TC-027", to: "SW-PSM-10", verify: "full" },
+    { from: "TC-027", to: "SW-PSM-11", verify: "full" },
+    { from: "TC-027", to: "SW-PSM-12", verify: "full" },
+
+    { from: "TC-028", to: "SW-ABS-01", verify: "full" },
+    { from: "TC-028", to: "SW-ABS-02", verify: "full" },
+    { from: "TC-028", to: "SW-ABS-03", verify: "full" },
+    { from: "TC-028", to: "SW-ABS-04", verify: "full" },
+    { from: "TC-028", to: "SW-ABS-05", verify: "full" },
+    { from: "TC-028", to: "SW-ABS-06", verify: "full" },
+    { from: "TC-028", to: "SW-ABS-07", verify: "full" },
+    { from: "TC-028", to: "SW-ABS-08", verify: "full" },
+    { from: "TC-028", to: "SW-ABS-09", verify: "full" },
+
+    { from: "TC-029", to: "SW-OBR-10", verify: "full" },
+    { from: "TC-029", to: "SW-OBR-14", verify: "full" },
+    { from: "TC-029", to: "SW-OBR-15", verify: "full" },
 ]
 };
