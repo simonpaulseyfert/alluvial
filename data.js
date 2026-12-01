@@ -44,7 +44,7 @@ const ALLUVIAL = {
         { id: "med-docker", label: "Docker", text: "Runs in Docker / compose stack" },
         { id: "med-unit", label: "Unit tests", text: "Runs as an automated unit test" },
         { id: "med-pps", label: "Progr. Power Supply", text: "Requires a programmable power supply" },
-        { id: "med-pc-sm-platfrom", label: "PC SM Platfrom", text: "Test on the platform the PC SM uses (e.g., SW-ACQ-15 or SW-DEC-05 require it)" }
+        { id: "med-pc-sm-platform", label: "PC SM Platform", text: "Test on the platform the PC SM uses (e.g., SW-ACQ-15 or SW-DEC-05 require it)" }
 
     ] },
     { id: "tc", label: "TC", fixed: true, items: [
@@ -430,7 +430,7 @@ const ALLUVIAL = {
                 // TODO do we need to use simulated data to cross check what it computes or not?
                 ["2. Verify ECoG acquisition and streaming according to the configuration", 
                     "2. Obr-acquisition streams the raw ECoG data of the configurd channels in chunks of the configured size at the configured sampling rate and gain"],
-                ["3. Verify ECoG latency", "3. The computed latency based on the source time and the publish time should be below 50 ms on the target platforms defined in the SWAD"],
+                ["3. Verify ECoG latency", "3. The computed latency based on the source time and the publish time is below 50 ms on the target platforms defined in the SWAD"],
                 ["4. Simulate loss of raw ECoG data from connected implant", 
                     "4. Obr-acquisition reports a fault after the configured timeout (default 15 s), system manager logs phase Error and corresponding audio, obr-acquisition disconnects its devices and searches for them again, system manager logs phase Connecting"],
                 ["5. Verify acquisition waits the configured settle time after a start", "5. After system manager logging the sending of start-acquisition, obr-acquisition's delivery of the first chunk is delayed by the settle time TODO how do we check this timing difference though?"],
@@ -443,11 +443,29 @@ const ALLUVIAL = {
             rows: [
                 ["1. Launch the system with a mock-stim core, a mock controller, and no configuration file or tflite model", 
                     "1. System manager logs receipt of decoder fault and phase Error"], // DEC-06
-                ["2. Launch the system with a mock-stim core, a mock controller, with configuration file without classnames, and a tflite model", 
-                    "2. System manager logs phase Ready and the decoder publishes the values of every prediction in the class order of the model"],
-                ["3. Launch the system with a mock-stim core, a mock controller, with configuration file with classnames, and a tflite model", 
-                    "3. System manager logs phase Ready and the decoder publishes the values of every prediction in the class order of the model and annouces the the class names in from  the config files in the header of the prediction stream"],
-                ["4. "]
+                ["2. Launch the system with a mock-stim core, a mock controller, and the decoding model or configuration not being idenfitied for the user", "2. System refuses to start"], // SW-OBR-04
+                ["3. Launch the system with a mock-stim core, a mock controller, with configuration file without class names, and a tflite model", 
+                    "3. System manager logs phase Ready and the decoder publishes the values of every prediction in the class order of the model"],
+                ["4. Launch the system with a mock-stim core, a mock controller, with configuration file with class names, and a tflite model", 
+                    "4. System manager logs phase Ready and the decoder publishes the values of every prediction in the class order of the model and annouces the the class names in from  the config files in the header of the prediction stream"],
+                // TODO this is literally just the requirement, do we need at least to inject weird (known) indices and segment (numbering) to check this?
+                ["5. Verify prediction prediction labels", "5. The obr-decoder publishes with every prediction the segment and the index of the frame it was computed from"],
+                ["6. Send stop_decoding to the obr-decoder", "6. The obr-deocder publishes one additional idle prediction, logged as forced, and does not publish further predictions"],
+                ["7. Simulate obr-acquisition not sending data anymore", 
+                    "7. Obr-decoder publishes one additional idle prediction, logged as forced, after not receiving input frames for the configured input deadline (default 250 ms) and does not publish further predictions"],
+                ["8. Simulate obr-acquisition sending data again", "8. Obr-decoder publishes finite predictions in the valid range again"],
+            ]
+        } },
+        { id: "TC-024", label: "TC-024", table: { 
+            testName: "TODO",
+            description: "TODO",
+            columns: ["Test Steps", "Expected Results"],
+            rows: [
+                ["1. Launch the system with a mock-stim core, a mock controller, and mock acquisition", "1. System manager logs phase Ready"],
+                ["2. Verify decoder latency", "2. The computed latency based on the inference time and the publish time is below 50 ms on the target platforms defined in the SWAD"],
+                ["3. Simulate mock acquisition publishing an ECoG frame failing validitly limits defined in the SWDS", "3. Obr-decoder does not publish predictions based on this frame"],
+                ["4. Simulate a break in the segment number or sample index of the ECoG", "4. Obr-decoder does not publish a prediction until the model was restarted and has run the warm-up frames defined in its configuration"],
+                ["5. Simulate mock acquisition increasingly delaying the publishing of ECoG data", "5. The computed latency of each prediction based on the source time and the publish time is below 500 ms, else the decoder does not publish a prediction"],
             ]
         } },
     ] },
@@ -635,10 +653,13 @@ const ALLUVIAL = {
     { from: "TC-021", to: "med-docker" }, // TODO make sure this runs in docker
     { from: "TC-021", to: "med-unit" },
     { from: "TC-022", to: "med-radxa" }, // has to be radxa for SW-ACQ-15
-    { from: "TC-022", to: "med-pc-sm-platfrom" }, // and/or this for SW-ACQ-15
+    { from: "TC-022", to: "med-pc-sm-platform" }, // and/or this for SW-ACQ-15
     { from: "TC-022", to: "med-unit" },
     { from: "TC-023", to: "med-unit" },
     { from: "TC-023", to: "med-docker" }, 
+    { from: "TC-024", to: "med-unit" },
+    { from: "TC-024", to: "med-radxa" }, // SW-DEC-05
+    { from: "TC-024", to: "med-pc-sm-platform" }, // SW-DEC-05
 
     // node -> low-level requirement
     { from: "obr-acquisition", to: "SW-ACQ-01" }, { from: "obr-acquisition", to: "SW-ACQ-02" },
@@ -996,8 +1017,22 @@ const ALLUVIAL = {
     { from: "TC-022", to: "SW-ACQ-14", verify: "full" }, // 
     { from: "TC-022", to: "SW-ACQ-15", verify: "full" }, // 
 
+    { from: "TC-023", to: "SW-DEC-02", verify: "full" }, // 
     { from: "TC-023", to: "SW-DEC-03", verify: "full" }, // 
-    { from: "TC-023", to: "SW-DEC-06", verify: "full" }, // 
+    { from: "TC-023", to: "SW-DEC-04", verify: "full" }, // 
+    { from: "TC-023", to: "SW-DEC-06", verify: "full" }, //
+    { from: "TC-023", to: "SW-OBR-03", verify: "full" }, // 
+    { from: "TC-023", to: "SW-OBR-04", verify: "full" }, // TODO not reeeally part of GSM
+    { from: "TC-023", to: "SW-DEC-09", verify: "partly" }, // TODO pair with unit tests to make it "full" imo
+
+
+    { from: "TC-024", to: "SW-DEC-05", verify: "full" }, // 
+    { from: "TC-024", to: "SW-DEC-07", verify: "full" }, // 
+    { from: "TC-024", to: "SW-DEC-08", verify: "full" }, // 
+    { from: "TC-024", to: "SW-DEC-10", verify: "full" }, // 
+    { from: "TC-024", to: "SW-OBR-05", verify: "full" }, // 
+    { from: "TC-024", to: "SW-OBR-03", verify: "partly" }, // claimed only partly as the test uses a mock acq. 
+    { from: "TC-024", to: "SW-OBR-05", verify: "full" }, // claimed only partly as the test uses a mock acq. 
 
 
 
