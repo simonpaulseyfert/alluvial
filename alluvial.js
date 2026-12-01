@@ -80,7 +80,9 @@
       if (typeof it !== "object" || it.coverage == null) return;
       overrides.set(it.id, it.coverage);
     }));
-    if (tcColIdx == null || tcColIdx < 0) return new Map();
+    if (tcColIdx == null || tcColIdx < 0) {
+      return { itemCoverage: new Map(), itemTcCount: new Map() };
+    }
     data.links.forEach(l => {
       const fc = itemCol.get(l.from);
       const tc = itemCol.get(l.to);
@@ -156,12 +158,35 @@
         if (direct) itemCoverage.set(id, direct);
       });
     }
-    return itemCoverage;
+
+    const itemTcCount = new Map();
+    if (reqCol) {
+      reqCol.items.forEach(it => {
+        const id = typeof it === "string" ? it : it.id;
+        itemTcCount.set(id, (tcLinks.get(id) || []).length);
+      });
+    }
+    if (parentCol) {
+      parentCol.items.forEach(it => {
+        const id = typeof it === "string" ? it : it.id;
+        itemTcCount.set(id, (tcLinks.get(id) || []).length);
+      });
+    }
+
+    return { itemCoverage, itemTcCount };
   }
 
-  function coverageMark(cov) {
-    if (cov === "full") return " \u2713";
-    if (cov === "partial") return " (\u2713)";
+  function coverageLabel(cov, tcCount) {
+    if (cov === "full") {
+      let s = " \u2713";
+      if (tcCount > 0) s += " - " + tcCount;
+      return s;
+    }
+    if (cov === "partial") {
+      let s = " (\u2713)";
+      if (tcCount > 0) s += " - " + tcCount;
+      return s;
+    }
     return "";
   }
 
@@ -173,7 +198,7 @@
       covItemCol.set(id, ci);
     }));
     const tcColIdxCov = covData.columns.findIndex(c => c.id === "tc");
-    const itemCoverage = computeTcCoverage(covData, covItemCol, tcColIdxCov);
+    const { itemCoverage, itemTcCount } = computeTcCoverage(covData, covItemCol, tcColIdxCov);
 
     const itemText = new Map();
     const itemLabel = new Map();
@@ -243,7 +268,7 @@
       links.push({ from: l.from, to: l.to, chain: chain, verify: l.verify });
     });
 
-    return { columns, links, segments, dummies, itemText, itemLabel, itemTable, itemCoverage };
+    return { columns, links, segments, dummies, itemText, itemLabel, itemTable, itemCoverage, itemTcCount };
   }
 
   function columnStackHeight(order, dummies, o) {
@@ -271,6 +296,26 @@
         const left = svgWidth / 2 - cw / 2;
         const maxLeft = Math.max(0, scrollBody.scrollWidth - cw);
         scrollBody.scrollLeft = Math.max(0, Math.min(left, maxLeft));
+      }
+      if (headerWrap) headerWrap.scrollLeft = scrollBody.scrollLeft;
+      return true;
+    };
+    if (!apply()) requestAnimationFrame(apply);
+  }
+
+  function restoreChartScroll(scrollBody, headerWrap, saved) {
+    if (!saved) return;
+    const apply = () => {
+      const ch = scrollBody.clientHeight;
+      if (!ch) return false;
+      const maxTop = Math.max(0, scrollBody.scrollHeight - ch);
+      scrollBody.scrollTop = Math.max(0, Math.min(saved.top, maxTop));
+      const cw = scrollBody.clientWidth;
+      if (scrollBody.scrollWidth > cw + 1) {
+        const maxLeft = Math.max(0, scrollBody.scrollWidth - cw);
+        scrollBody.scrollLeft = Math.max(0, Math.min(saved.left, maxLeft));
+      } else {
+        scrollBody.scrollLeft = saved.left;
       }
       if (headerWrap) headerWrap.scrollLeft = scrollBody.scrollLeft;
       return true;
@@ -709,13 +754,13 @@
     if (!shouldPreviewTcOnHover(id)) return;
     if (state.previewFocus === id) return;
     state.previewFocus = id;
-    draw();
+    draw({ preserveScroll: true });
   }
 
   function clearTcPreview() {
     if (!state.previewFocus) return;
     state.previewFocus = null;
-    draw();
+    draw({ preserveScroll: true });
   }
 
   function syncTcPreviewFromPointer() {
@@ -746,7 +791,17 @@
   }
 
   // ------------------------------------------------------------- rendering
-  function draw() {
+  function draw(opts) {
+    opts = opts || {};
+    const root = document.getElementById("chart");
+    let savedScroll = null;
+    if (opts.preserveScroll) {
+      const prevScroll = root.querySelector(".chart-scroll-body");
+      if (prevScroll) {
+        savedScroll = { top: prevScroll.scrollTop, left: prevScroll.scrollLeft };
+      }
+    }
+
     const focusId = state.previewFocus ?? state.selected;
     const data = focusId ? focusData(state.data, focusId) : state.data;
     const o = Object.assign({}, DEFAULTS, state.data.options || {}, state.overrides);
@@ -754,7 +809,6 @@
     const pl = pairLinks(model);
     const crossings = o.optimize ? optimize(model, o.passes) : totalCrossings(model, pl);
 
-    const root = document.getElementById("chart");
     root.innerHTML = "";
 
     const cols = model.columns, n = cols.length;
@@ -820,7 +874,8 @@
     scrollBody.appendChild(inner);
     root.appendChild(headerWrap);
     root.appendChild(scrollBody);
-    centerChartScroll(scrollBody, scrollSlack, height, width, headerWrap);
+    if (savedScroll) restoreChartScroll(scrollBody, headerWrap, savedScroll);
+    else centerChartScroll(scrollBody, scrollSlack, height, width, headerWrap);
     let syncScroll = false;
     scrollBody.addEventListener("scroll", () => {
       if (syncScroll) return;
@@ -990,8 +1045,8 @@
       const cov = model.itemCoverage.get(id);
       if (cov) {
         const covText = {
-          full: "Fully covered (\u2713) — verified by TC (verify: full) or all child L3 requirements covered",
-          partial: "Partially covered ((\u2713)) — partially verified by TC or child L3 requirements",
+          full: "Fully covered: \u2713 — verified by TC (verify: full) or all child L3 requirements covered",
+          partial: "Not fully covered: (\u2713) — partially verified by TC or child L3 requirements",
           none: "No test coverage marked"
         };
         appendLabeledBlock(panel, "Test coverage", covText[cov] || cov);
@@ -1261,7 +1316,8 @@
       }, g);
       const baseLabel = model.itemLabel.get(id) || id;
       const cov = (col.id === "req" || col.id === "parent") ? model.itemCoverage.get(id) : undefined;
-      const fullLabel = baseLabel + (cov ? coverageMark(cov) : "");
+      const tcCount = cov ? (model.itemTcCount.get(id) || 0) : 0;
+      const fullLabel = baseLabel + (cov ? coverageLabel(cov, tcCount) : "");
       const boxLabel = col.id === "unit" ? nodeLabelEllipsis(fullLabel, labelMaxW) : fullLabel;
       if (boxLabel !== fullLabel) {
         const tip = svgEl("title", {}, g);
